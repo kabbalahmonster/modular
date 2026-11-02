@@ -1,0 +1,35 @@
+{
+    "name": "modular-synth",
+    "version": "1.0.0",
+    "private": true,
+    "description": "MODULAR — a serverless web modular synthesizer & mini-DAW. The web app is one static file; this package only wraps it for iOS / Android with Capacitor.",
+    "scripts": {
+      "build": "node scripts/build.mjs",
+      "serve": "node scripts/serve.mjs",
+      "assets": "npx capacitor-assets generate --iosProject ios --androidProject android",
+      "add:ios": "npm run build && npx cap add ios && node scripts/native-setup.mjs",
+      "add:android": "npm run build && npx cap add android && node scripts/native-setup.mjs",
+      "sync": "npm run build && npx cap sync && node scripts/native-setup.mjs",
+      "open:ios": "npx cap open ios",
+      "open:android": "npx cap open android",
+      "ios": "npm run sync && npx cap open ios",
+      "android": "npm run sync && npx cap open android"
+    },
+    "dependencies": {
+      "@capacitor/app": "^7.0.0",
+      "@capacitor/core": "^7.0.0",
+      "@capacitor/filesystem": "^7.0.0",
+      "@capacitor/haptics": "^7.0.0",
+      "@capacitor/share": "^7.0.0",
+      "@capacitor/splash-screen": "^7.0.0",
+      "@capacitor/status-bar": "^7.0.0"
+    },
+    "devDependencies": {
+      "@capacitor/android": "^7.0.0",
+      "@capacitor/assets": "^3.0.5",
+      "@capacitor/cli": "^7.0.0",
+      "@capacitor/ios": "^7.0.0"
+    },
+    "engines": { "node": ">=20" }
+  }
+  

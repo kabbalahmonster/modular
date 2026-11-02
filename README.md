@@ -1,21 +1,32 @@
 # ◆ MODULAR — a serverless web modular synthesizer & mini-DAW
 
-MODULAR is a patchable synthesizer, drum machine, step sequencer, song arranger and
-offline renderer that lives in **one static HTML file** (`index.html`, ~6,900 lines,
-no dependencies, no build step, no network calls).
+MODULAR is a patchable synthesizer, drum machine, step sequencer, song arranger,
+mastering suite and offline renderer that lives in **one static HTML file**
+(`index.html`, ~13,400 lines, no dependencies, no build step, no network calls).
+It is **fully touch-first**: on a phone or tablet it turns into an app (bottom dock, sheets, pinch-zoom
+canvas, finger-sized controls, on-screen piano) and it ships ready to be wrapped as a native iOS / Android
+app. See [§ 18 Mobile, tablet & native app](#18-mobile-tablet--native-app) and [NATIVE.md](NATIVE.md).
 
 You drag cables from outputs to inputs (or onto knobs, to modulate them), sequence
-patterns, arrange them into a song, and bounce the result to WAV. Patches are saved
+patterns, arrange them into a song, master it with one click, and export a
+release-ready **MP3, WAV or FLAC** that lands exactly on the loudness target. Patches are saved
 in the browser, exported as JSON, or **shared as a self-contained URL**: the whole rack
 is compressed into the link's `#hash`, so no server is ever involved.
 
+> **New — mobile:** the whole app works on phones and tablets (portrait and landscape): semantic-zoom
+> canvas with *double-tap to zoom into a module*, drag- **or tap-to-patch** cables with snapping, a knob editor
+> with per-cable depth sliders, a multi-touch piano, safe-area aware layout, share-sheet export, PWA manifest +
+> service worker, and a Capacitor project skeleton. See [§ 18](#18-mobile-tablet--native-app).
+>
 > **Status note:** a code review found 4 critical, 4 high, 10 medium and 12 low
 > issues. All 30 are fixed in this revision and were re-verified in headless
 > Chromium. See [§ 14 Changelog & known issues](#14-changelog--known-issues).
 > **New:** the [FX LAB](#516-fx-lab-modern-bass-music-effects) modules SMASH,
 > GROWL, SHIFT, STUTTER and PUMP, plus the **☢ Filth Lab** preset, and a scene-based
 > [song arranger](#7-song-arranger-scenes) with **✨ Make song** (one loop → a full
-> arrangement).
+> arrangement), and **[mastering](#16-mastering) + [export](#17-export-mp3-wav-flac)**:
+> six one-click mastering styles that you hear live, loudness targets (−14 / −8 / −6
+> LUFS), and built-in MP3 / WAV / FLAC encoders, all in the same file.
 
 ---
 
@@ -36,17 +47,24 @@ is compressed into the link's `#hash`, so no server is ever involved.
 13. [Function reference](#13-function-reference)
 14. [Changelog & known issues](#14-changelog--known-issues)
 15. [Audio engine: performance & scaling](#15-audio-engine-performance--scaling)
+16. [Mastering](#16-mastering)
+17. [Export: MP3, WAV, FLAC](#17-export-mp3-wav-flac)
+18. [Mobile, tablet & native app](#18-mobile-tablet--native-app)
 
 ---
 
 ## 1. Quick start
 
-1. Open `index.html` in a modern desktop browser (Chrome/Edge recommended; Firefox
-   and Safari work without Web MIDI).
+1. Open `index.html` in a modern browser — desktop (Chrome/Edge recommended; Firefox and
+   Safari work without Web MIDI) **or phone / tablet** (the touch layout switches on by itself;
+   add `?ui=touch` to the URL to preview it on a desktop window, `?ui=desktop` to force the
+   desktop layout).
 2. Browsers only start audio after a click, so the splash screen asks you to pick a
-   starting patch: **Acid Line**, **Drum Machine**, **Ambient Drift** or **Empty Rack**.
+   starting patch: **Acid Line**, **Drum Machine**, **Ambient Drift**, **☢ Filth Lab** or **Empty Rack**.
    If you opened a share link, an extra **⇩ Open shared patch** button appears.
 3. Every patch except *Empty Rack* starts playing after ~350 ms. **Space** toggles play/stop.
+4. **M** opens mastering (click a style to hear it), **E** exports an MP3/WAV/FLAC at
+   the chosen loudness (§ 16, § 17).
 
 **Hosting:** copy `index.html` to any static host (GitHub Pages, S3, Netlify, a USB
 stick). Nothing else is required.
@@ -137,8 +155,8 @@ A single beat-based clock (`createTransport`) drives everything tempo-related:
 
 ```text
 ┌───────────────────────────── toolbar ──────────────────────────────┐
-│ ◆ MODULAR │ ▶ ■ bpm 001.1.1 │ ● bars │ ⌨ MIDI learn │ song bounce │ │
-│ patch [▼] save library share │ master ═══ meter │ ↶ ↷ │   ⤢ clear ? │
+│ ◆ MODULAR │ ▶ ■ bpm 001.1.1 │ ● bars │ ⌨ MIDI learn │ song ⬇export perf │
+│ patch [▼] save library share │ ✦master ═══ meter │ ↶ ↷ │   ⤢ clear ?  │
 ├──────┬─────────────────────────────────────────────────────────────┤
 │ pal- │                                                             │
 │ ette │                   stage (pan / zoom canvas)                 │
@@ -163,13 +181,14 @@ A single beat-based clock (`createTransport`) drives everything tempo-related:
 | **learn** | MIDI-learn mode: click a control, then move a hardware knob. |
 | **song** | Open/close the song arranger (also **S**). |
 | **perf** | Engine performance panel (also **P**): measured DSP load, glitches, latency mode, scheduler and UI stats (§ 15). |
-| **bounce** | Offline render dialog (faster than real time, optional stems). |
+| **⬇ export** | Export dialog (also **E**): render → master → encode MP3 / WAV / FLAC, faster than real time, optional stems (§ 17). |
 | **patch ▼** | Built-in racks and patches saved in this browser. |
 | **save** | Overwrite the current library patch, or *save as…* if there is none (**Ctrl+S**). |
 | **library** | Patch library dialog (**L**). |
 | **share** | Encode the rack into a URL and copy it to the clipboard. |
-| **master** | Master volume (affects the live output only). |
-| **meter** | Post-limiter peak meter. |
+| **✦ master** | Mastering panel (also **M**): styles, amount, loudness target, before/after, meters (§ 16). Glows yellow while mastering is on. |
+| **monitor slider** | Monitor volume. It sits *after* mastering, so it never changes what gets mastered or exported. |
+| **meter** | Peak meter of the mastered output. |
 | **↶ ↷** | Undo / redo (tooltips name the action). |
 | **⤢** | Fit the whole rack in view (**F**). |
 | **clear** | Delete everything and leave an empty rack (OUT + SCOPE). |
@@ -210,7 +229,8 @@ The bar is context-sensitive:
 
 ### Overlays
 
-Splash, Help, Patch Library and Bounce dialogs. Toast messages appear bottom-centre.
+Splash, Help, Patch Library and Export dialogs; the song, mastering and perf panels
+slide in from the side. Toast messages appear bottom-centre.
 
 ---
 
@@ -254,11 +274,13 @@ Splash, Help, Patch Library and Bounce dialogs. Toast messages appear bottom-cen
 | **L** | Open library |
 | **S** | Toggle song arranger |
 | **P** | Toggle the engine performance panel |
+| **M** | Toggle the mastering panel |
+| **E** | Open the export dialog |
 | **K** | Enable the QWERTY piano |
-| **Esc** | Close library/help/bounce dialogs and the song panel, disable piano & MIDI learn, leave a text field, deselect (works even while typing) |
+| **Esc** | Close library/help/export dialogs and the song/mastering panels, disable piano & MIDI learn, leave a text field, deselect (works even while typing) |
 
 Keys are ignored while the focus is in a text field, during an offline render, and
-while a dialog (splash, help, library, bounce) is open; **Esc** always works.
+while a dialog (splash, help, library, export) is open; **Esc** always works.
 
 **QWERTY piano** (when ⌨ is on): `A W S E D F T G Y H U J K O L P ; '` play
 chromatically from C upward (the A key plays the base note, C4 by default).
@@ -591,13 +613,15 @@ Every audible patch needs at least one OUT. Chain:
 `Thru` outputs the post-pan, **pre-limiter** signal (handy for a SCOPE). The visual is
 a peak meter with a clip flag.
 
-**Master bus** (global): `bus gain (master slider, 0.72 default) → 12 Hz DC-blocking
-high-pass → compressor (−4 dB, 12:1, 3 ms attack) → soft clipper → analyser/meter →
-speakers`.
+**Master bus** (global): `bus → mastering chain (§ 16: EQ, glue compressor, density,
+saturation, width, true-peak limiter) → safety soft-clip → analyser/meter → monitor
+volume → speakers`.
 
-The soft clipper (`mkSoftClip`) is linear below 0.8 and has a smooth `tanh` knee
-above that, so the output **never exceeds ±0.99**: live, recorded and bounced audio
-cannot clip. The compressors add a few ms of lookahead latency (about 6 ms each).
+The live chain always ends in a true-peak limiter and a safety soft clipper
+(`mkSoftClip(ac, '2x', .97, .999)`), so the live output and real-time recordings
+cannot clip, even with mastering switched off. Exports don't use either: they are
+limited offline by the exact true-peak limiter (§ 17). The OUT compressors add about
+6 ms of lookahead latency; the master limiter adds 5 ms.
 
 ---
 
@@ -1024,7 +1048,9 @@ Restore it from the library dialog.
       "mc": { "lvl": [null, 74] } }                  // MIDI-learn: [channel|null, cc]
   ],
   "cs": [ { "f": ["m1","pitch"], "t": ["m3","#fine"], "a": 1 } ],   // '#param' = modulation
-  "song": { "on": false, "loop": false, "bars": 8, "tracks": { "m1": [ {"s":0,"l":2,"b":0} ] } }
+  "song": { "on": true, "loop": false, "bars": 8, "scenes": [ … ], "lanes": [ … ] },
+  "master": { "on": true, "style": "club", "amount": 0.7, "target": "stream",
+              "ceiling": -1, "width": null, "mono": null }       // § 16; null = style default
 }
 ```
 
@@ -1032,6 +1058,9 @@ Restore it from the library dialog.
 * Unknown module types are skipped.
 * Parameter values are validated: selects must match an option, and numbers must be
   finite and are clamped.
+* `master` is validated by `masterRestore()`: unknown styles/targets fall back to the
+  defaults, `amount` is clamped to 0…1, `width` to 0.5…1.6, and `ceiling` must be −1 or
+  −0.3. Files without `master` load with the defaults (Streaming style, −14 LUFS).
 
 ### Share links
 
@@ -1048,7 +1077,8 @@ The packed JSON is compact:
 { v, b: bpm,
   m: [ [type, x, y, collapsed, {paramId: value  (non-defaults only, 4 sig. digits)}, state] … ],
   c: [ [fromIdx, fromJack, toIdx, jack | '#param', depth] … ],
-  sg: { o: songOn, l: loop, n: bars, t: [ [modIdx, [[start, len, bank] …]] … ] } }
+  sg: { …compact song: scenes, lanes… },
+  ms: { on, style, amount, target, ceiling, width, mono } }      // mastering settings
 ```
 
 SEQ patterns use a columnar codec: `on`/`slide` as 32-bit masks, notes as a base-36
@@ -1077,8 +1107,9 @@ in a text file.
 
 ### ● Real-time recorder
 
-* Taps the post-limiter master (what you hear) and writes a 16-bit stereo WAV named
-  `modular-<timestamp>.wav`.
+* Taps the **mastered** output (what you hear, before the monitor volume) and writes a
+  16-bit stereo WAV named `modular-<timestamp>.wav`. It is a live capture of the
+  preview chain; for release files use **⬇ export**, which masters to the exact target.
 * **bars = 0:** records from the click until you press ● again.
 * **bars = N:** records **exactly N bars**, starting on the **next bar line**:
   * If the transport is stopped, ● starts it, and the take begins with the transport.
@@ -1090,39 +1121,36 @@ in a text file.
   sample-exactly (e.g. 2 bars at 120 BPM = 4.000 s). Browsers without AudioWorklet
   use a ScriptProcessor fallback with the same cropping.
 
-### Bounce (offline render)
+### Export (offline render)
 
-**bounce** opens a dialog:
-
-| Field | Meaning |
-|---|---|
-| length (bars) | Defaults to the song length. 1–512 bars; the total is capped at 10 minutes (the dialog reports when this happens). |
-| tail (seconds) | 0–30 s of extra render time for reverb/delay tails. |
-| format | 16-bit PCM, 24-bit PCM, or 32-bit float WAV. |
-| stems | Also render one stereo file per OUT module (up to 15), zipped with the master. |
-
-How it works:
+**⬇ export** (or **E**) renders the song offline, masters it to a loudness target
+and encodes MP3, WAV or FLAC in one click. The full description (dialog, formats,
+pipeline, validation) is in [§ 17](#17-export-mp3-wav-flac); the render stage works
+like this:
 
 1. The live rack is serialised.
 2. A hidden copy is built on an `OfflineAudioContext` (`withHeadlessRack`), so the
    visible rack is never touched.
-3. The live context is suspended.
-4. The offline context is suspended every 1024 frames, so that control-rate
-   modulation and the event scheduler run exactly as they would live.
+3. The live context is suspended (and the transport stopped).
+4. The offline context is suspended every 2048 frames (≈ 43 ms), so control-rate
+   modulation, song automation, fills and the event scheduler run exactly as they
+   would live (the scheduling window is widened by one step so no event is missed).
 
 Further details:
 
 * If song mode is on, the arrangement is used; looping is disabled offline.
 * The render starts at exactly t = 0: there is no 80 ms live lead-in, so the first
   downbeat lands at the start of the file (after the compressors' few-ms lookahead).
-* The master file uses the current **master** slider level, and goes through the same
-  soft clipper as the live output.
+* The render goes through the mastering chain's tone and dynamics stages, but **not**
+  through the live limiter, the safety clipper or the monitor volume. The raw render
+  is 32-bit float and may exceed 0 dBFS; the master stage then sets the exact loudness
+  and true peak.
 * Renders are limited to **10 minutes**. If the requested length is longer, the
-  dialog and a toast say so ("capped at 10:00").
+  dialog and a toast say so ("capped at 10 min").
 * Stems are taken from each OUT module *after* its Level/Pan, but *before* its limiter
-  and the master bus. They are raw material for mixing, so they will not sum exactly
-  to the master.
-* The ZIP writer is a built-in store-only implementation.
+  and the master bus. They are exported **unmastered** as 24-bit WAVs in a ZIP
+  (built-in store-only writer), for mixing elsewhere; they will not sum exactly to the
+  master.
 
 ---
 
@@ -1178,6 +1206,8 @@ than JSON.
 | 20 | Song | model + arranger panel |
 | 21 | Offline render | headless rack, `renderOffline`, WAV/ZIP encoders, export dialog |
 | 22 | Engine performance | `measureDsp`, perf panel, `window.MODULAR.perf` |
+| 23 | Mastering | `MASTER_STYLES`, `MASTER_TARGETS`, `MASTER`, `createMasterChain`, `masterAutoGain`, `masterUI`, snapshot/restore |
+| 24 | Codecs & loudness | MP3 encoder, FLAC encoder, WAV writer, BS.1770 loudness, true peak, offline limiter, `normalizeLoudness`, `codecPool` (Web Workers), `EXPORT_FORMATS` |
 | 18 | Boot | splash → `ENGINE.init` → load patch |
 
 ### Engine
@@ -1192,11 +1222,15 @@ directly. The engine exposes:
 * `ac` (null until attached), `attach(ac)`, `now()` (0 while detached)
 * `setAP(param, value, tc)`: a click-free `setTargetAtTime`.
 * `cah(param, t)`: cancel-and-hold.
-* `bus`/`masterGain`, `masterAna`
+* `bus` (modules connect here), `master` (the mastering chain, § 16), `masterAna`
+  (analyser after mastering), `masterGain` (monitor volume, last in the chain)
+* `offline`: true for `OfflineAudioContext` engines (no live limiter/clipper, no meters)
 * `noise {white, pink}`, `waves` (PeriodicWaves), `hasWorklet`
 * `transport`
 * `init({workletSrc})`: async; creates the noise buffers and wavetables, and registers
-  the worklets (`crusher` and `rec-tap`) from a Blob URL, falling back to a `data:` URL.
+  the worklets (`crusher`, `rec-tap`, the FX LAB processors and `master-limiter`) from a
+  Blob URL, falling back to a `data:` URL; then `master.upgrade()` inserts the worklet
+  stages (density, limiter) into the mastering chain.
 
 App-shell code (toolbar, recorder, scheduler) uses the thin wrappers `now()`,
 `setAP()`, `transport` and the `AC` variable (null before `startAudio()`).
@@ -1349,8 +1383,8 @@ Line numbers are approximate (they refer to the current `index.html`).
 | Function | Description |
 |---|---|
 | `createEngine(ac)` | Build an engine around a (possibly offline) context: master chain, `setAP`, `cah`, transport and async `init`. |
-| `mkSoftClip(ac)` | Brick-wall soft clipper (`{input, output}`): linear below 0.8, `tanh` knee, ceiling ±0.99, 2× oversampled. Used on the master bus and in each OUT limiter. |
-| `engine.attach(ac)` | Bind a context and build the master chain (idempotent). |
+| `mkSoftClip(ac, oversample = '2x', K = .8, CEIL = .99)` | Brick-wall soft clipper (`{input, output}`): linear below `K`, `tanh` knee up to `CEIL`. Used in each OUT limiter (defaults) and as the live master safety clip (`.97`, `.999`). |
+| `engine.attach(ac)` | Bind a context and build the master section: `bus → createMasterChain → [live: safety clip] → masterAna → masterGain → destination` (idempotent). |
 | `engine.init({workletSrc})` | Resume the context; create noise buffers and wavetables; register the worklets (Blob URL, then `data:` URL). |
 | `startAudio()` | Create the live AudioContext on the first user gesture, attach it, apply the master slider. |
 | `mkNoise(ac, pink)` | Create a 3 s mono noise buffer: white (uniform) or pink (Paul Kellet filter), normalised to a 0.95 peak. |
@@ -1358,7 +1392,7 @@ Line numbers are approximate (they refer to the current `index.html`).
 | `initTables(ac, table)` | Define the `organ`, `glass`, `vocal` and `digi` wavetables. |
 | `setPlay(p)` | Legacy play/stop wrapper (unused). |
 | `clock` | Legacy facade: `clock.bpm` get/set, `clock.playing`. |
-| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), and the FX LAB processors `smash`, `growl`, `shifter`, `stutter`, plus the shared `ftanh()` fast saturator. |
+| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), the FX LAB processors `smash`, `growl`, `shifter`, `stutter` plus the shared `ftanh()` fast saturator, and `master-limiter` (§ 16). |
 
 ### § 3 Music & transport
 
@@ -1547,16 +1581,57 @@ Sequencer helpers:
 | `makeSong(style, size, seed)` | Generate scenes + lanes + variation patterns from the rack, as one undo step. `SONG_SIZES` holds the section lengths. |
 | `songUI.toggle/open/close/isOpen/tick/flash` | Arranger panel (internal: `syncHead`, `addScene`, `delScene`, `renameScene`, `setBars`, `moveScene`, `varyScene`, `selectScene`, `renderGrid`, `sceneEl`, `cellEl`, `laneRow`). |
 | `withHeadlessRack(engine, fn)` | Swap in a hidden rack bound to another engine, then restore. |
-| `renderOffline({bars, tail, stems, onProgress})` | Offline bounce → `{files:[{name, L, R}], sampleRate, seconds, capped}`. |
-| `encodeWavPCM(L, R, sr, bits)` | 16/24-bit PCM or 32-bit float WAV. |
+| `renderOffline({bars, tail, stems, onProgress, sampleRate})` | Offline render through the mastering chain (without the live limiter/clip/monitor) → `{files:[{name, L, R}], sampleRate, seconds, capped}`; `files[0]` is the float master, the rest are stems. |
+| `encodeWavPCM(L, R, sr, bits)` | 16/24-bit PCM or 32-bit float WAV (used by the real-time recorder; exports use `encodeWavFile`, § 24). |
 | `makeZip(files)` | Store-only ZIP writer (CRC-32). |
 | `downloadBlob(blob, name)` | Trigger a download. |
-| `exportUI.open()` / `exportUI.close()` | Bounce dialog (internal `go()`); `close()` refuses while a render runs. |
+| `exportUI.open()` / `close()` / `sync()` | Export dialog (§ 17). Internal: `go()` (render → `masterStage` → `encodeExport` → download + result card), `masterStage(raw, sr, target, fmt)` (ceiling − 0.5 dB for MP3), `reencode(k)` (same master, new format; re-runs the master stage when the headroom differs), `showResult`, `drawWave`, `tagsNow`. `close()` refuses while a render runs. |
 | `boot(which)` | `startAudio()` → engine init → load patch (a built-in, `'shared'` or `'session'`) → autoplay. Ignored if already booted. |
 | `latencyPref()` | Stored output-buffer mode (`interactive` / `balanced` (default) / `playback`), used by `startAudio()`. |
 | `measureDsp(secs = 2)` | Render `secs` of the current rack offline with real control/scheduler ticks and return `{load, wallMs, secs}` (CPU seconds per audio second). Pauses live audio while measuring. |
 | `perfUI.toggle()/tick()/close()` | Engine performance panel (4 Hz refresh). |
 | `window.MODULAR.perf` | Console access: `measureDsp`, `SCHED`, `UI`. |
+
+### § 23 Mastering
+
+| Function / object | Description |
+|---|---|
+| `MASTER_STYLES` | The six styles. Each is `{label, icon, tag, color, low:[Hz, dB], mud:[Hz, dB], pres:[Hz, dB], air:[Hz, dB], glue:[thr dB, ratio, attack s, release s], density, sat, width, mono}` (values at Amount = 100 %). |
+| `MASTER_TARGETS` | `stream` −14, `club` −8, `loud` −6 LUFS, `natural` (`lufs: null` = keep the mix level, peak-safe only). |
+| `MASTER` | Live settings: `{on, style, amount, target, ceiling, width, mono, compare, matchAB}`. `width`/`mono` are `null` to follow the style. `compare`/`matchAB` are session-only (not saved). |
+| `masterParams(M)` | Resolve the settings into processing values: EQ gains × amount, ratio `1 + (ratio − 1) × amount`, density and saturation × amount, width (override or `1 + (style − 1) × amount`), mono, ceiling. |
+| `createMasterChain(engine)` | Build the chain on any engine: `input → trim → sub HP 20 Hz → low shelf → mud bell → presence bell → air shelf → glue compressor → density (SMASH worklet) → parallel saturation (2× oversampled tanh with even harmonics) → M/S matrix (side HP 120 Hz for mono bass, side gain = width) → limiter (live only) → A/B sum`. Returns `{input, output, nodes, limiter, density, meters, drive, abGain, apply(M), upgrade()}`. `apply` ramps every parameter (40 ms, click-free); `upgrade` inserts the worklet stages once they are registered. Offline chains skip the limiter. |
+| `masterAutoGain(chain)` | Runs on every limiter meter message (~20 Hz, live only). Moves the limiter's `drive` toward `target − input short-term LUFS` (+ half the loudness the limiter is eating), clamped to −12…+18 dB, at ≈ 4 dB/s when far and ≈ 1 dB/s when close; frozen while stopped or when the input is below −45 LUFS. With **⚖ level-match**, it also matches the Original path to the mastered short-term loudness. |
+| `masterUI` | The panel: `toggle(force)`, `sync()`, `isOpen()`, `tick(t)` (called from the render loop; redraws the EQ curve, spectrum and meters at 20 fps while open). Every control change goes through `commit(label, fn)`, an undoable history step. |
+| `MASTER_DEFAULTS` | Copy of the initial settings (used by `masterRestore`). |
+| `masterSnapshot()` | Saveable settings `{on, style, amount, target, ceiling, width, mono}` (patches, share links, undo). |
+| `masterRestore(d)` | Validated load; anything missing or invalid → defaults. Calls `applyMaster()`. |
+| `applyMaster()` | Push `MASTER` into the live chain and refresh the panel. Offline chains read `MASTER` when they are created. |
+| `MasterLimiter` (worklet `master-limiter`) | Streaming true-peak limiter: params `drive` (dB), `ceiling` (dBTP), `release` (ms). 5 ms lookahead; the detector is the BS.1770 4× interpolator; the gain is a sliding minimum + moving average (no overshoot on detected peaks, no clicks); adaptive release (fast after isolated peaks, slow under sustained limiting). Posts `{inST, outST, outM, outI, tp, gr}` (input/output short-term, momentary, gated integrated since reset, true-peak hold, max gain reduction). The message `'reset'` clears the integrated meter and TP hold (sent on play). |
+
+### § 24 Codecs & loudness
+
+| Function / object | Description |
+|---|---|
+| `MP3_HT`, `MP3_SFB`, `MP3_WIN16` | ISO 11172-3 tables: the 32 Huffman tables (`[xlen, ylen, linbits, codes, lengths]`), scale-factor band edges per sample rate, and the synthesis window D[i]·2¹⁶ (analysis C = D/32). |
+| `createMp3Encoder({sampleRate, channels, kbps, onProgress})` | MPEG-1 Layer III CBR encoder (32/44.1/48 kHz, 128–320 kbps). Returns `{encodeRange(L, R, f0, f1, frameOffset)}`, which encodes frames `f0…f1` of a signal; the absolute frame index sets the padding pattern, so segments encoded in parallel join into one valid stream. Pipeline: polyphase analysis → MDCT (long blocks) → alias reduction → joint M/S → outer loop (scale factors shaped by a simple masking estimate) / inner loop (global gain, galloping search) → Huffman (best table per region, count1) → frames with a bit reservoir. |
+| `mp3InfoFrame(opt)` | The "Info" (CBR Xing) frame with frame and byte counts, so players show the exact duration and seek correctly. |
+| `id3v2(tags)` | ID3v2.4 tag (UTF-8): `TIT2` title, `TPE1` artist, `TALB`, `TCON`, `TDRC` year, `TBPM`, `TSSE` encoder, `COMM` comment. |
+| `mp3File(frames, opt)` | ID3 tag + Info frame + audio frames → the `.mp3` bytes. |
+| `encodeFlac(chans, sr, bps, tags)` | Lossless FLAC, 16 or 24 bit: 4096-sample blocks, fixed predictors of order 0–4 (best per channel), the best of L/R, L/S, R/S, M/S per block, partitioned Rice coding, CRC-8/CRC-16, STREAMINFO + VORBIS_COMMENT (`TITLE`, `ARTIST`, …). |
+| `kWeightCoefs(fs)` | BS.1770 K-weighting (pre-filter shelf + RLB high-pass) for any sample rate. |
+| `measureLoudness(chans, fs)` | BS.1770-4 / EBU R128 from 100 ms hops: `{integrated, lra, stMax}` (integrated loudness, loudness range, max short-term) with the absolute (−70) and relative (−10 / −20 LU) gates. |
+| `makeTpPhases()` / `TP_PHASES` | The four 12-tap phases of the BS.1770-4 Annex 2 reference 4× interpolator. |
+| `truePeak(x)` | True peak (linear) of one channel. |
+| `peakCurve(chans)` | Per-sample true peak across channels (linear in the signal, so computed once per gain search). |
+| `limitTruePeak(chans, fs, {ceilingDb, gainDb, lookaheadMs = 5, releaseMs = 60, peaks, clipDb = 1.5})` | Offline limiter: optional soft clip for transients more than `clipDb` above the ceiling (tanh knee, ≤ 2.5 dB), then a lookahead true-peak limiter working on the exact true-peak curve of the clipped signal. No detected peak can overshoot. |
+| `normalizeLoudness(chans, fs, {targetLufs, ceilingDb, maxGainDb = 24, onStep})` | Exact loudness targeting: gain → limit → measure → correct, up to 6 passes, until within 0.1 LU. Aims 0.5 dB under the ceiling. Returns `{chans, lufs, tp, gainDb, lra, iterations, reached}` (`reached` = within 0.3 LU). |
+| `encodeWavFile(L, R, sr, bits, tags)` | WAV: 16-bit (TPDF dither), 24-bit PCM or 32-bit float; RIFF `LIST/INFO` tags (`INAM`, `IART`, `IPRD`, `IGNR`, `ICRD`, `ICMT`, `ISFT`). |
+| `dither16(x)` | TPDF dither at 16-bit resolution (used before FLAC 16). |
+| `CODEC_WORKER_SRC` | Worker source assembled with `fn.toString()` from the very same functions, so workers and page share one implementation. Commands: `mp3` (segment), `flac`, `master`. |
+| `codecPool` | `hardwareConcurrency − 1` workers (1–6; Blob URL, then `data:` URL, then inline on the main thread). `master(L, R, sr, target, ceiling)`, `flac(…)`, `mp3(…)` (splits the song into one segment per worker with 2 warm-up frames each and joins the results), `size()`. |
+| `EXPORT_FORMATS` | `mp3-320/256/192/128`, `wav-24/16/32`, `flac-24/16`: `{label, ext, mime, note}`. |
+| `encodeExport(fmt, L, R, sr, tags, onProgress)` | Mastered audio → `Blob` in the chosen format. |
 
 ---
 
@@ -1669,6 +1744,59 @@ Compatibility notes:
   * **Hostile song data:** clamped (including a `constructor` scene type).
   * **Cost:** automation costs 0.008 ms per scheduler tick.
 
+### 14.3c Mastering & export release
+
+* **Added:**
+  * a mastering chain on the master bus with six styles, Amount, loudness targets,
+    live auto-gain, level-matched A/B, width, mono bass and a true-peak ceiling, and a
+    panel with an EQ curve, spectrum and LUFS / TP / GR meters (§ 16);
+  * a new export dialog: whole song or N bars → master → **MP3 / WAV / FLAC** with
+    tags, result card (stats, player, one-click re-encode) and unmastered stems (§ 17);
+  * from-scratch codecs and meters: MP3 Layer III encoder, FLAC encoder, dithered WAV
+    writer, BS.1770-4 loudness, true peak, offline true-peak limiter, and a Web Worker
+    pool so encoding never blocks the UI;
+  * keys **M** (mastering) and **E** (export), help-overlay section, toolbar
+    **✦ master** and **⬇ export** buttons.
+* **Behaviour change (supersedes M8):** the monitor slider now sits *after* the
+  mastering chain and no longer affects renders. Exports are set by the loudness
+  target instead. `renderOffline()` returns the float render before limiting (it can
+  exceed 0 dBFS); the export's master stage makes it peak-safe.
+* **Found and fixed during the release review:**
+  * The live limiter worklet also ran inside offline renders (set to a transparent
+    ceiling), costing ~40 % of the render time for nothing. Offline chains now skip it,
+    and the render steps every 2048 instead of 1024 frames. Filth Lab song export:
+    ≈ 40 s → ≈ 16–20 s.
+  * The true-peak detector used a 12-tap Hann-windowed sinc that under-read peaks by
+    ~0.2 dB against the BS.1770 reference. It is now the BS.1770-4 reference filter
+    (meter, offline limiter and live limiter).
+  * Re-encoding a lossless master to MP3 from the result card skipped the MP3 headroom.
+    It now re-runs the master stage when the headroom differs.
+  * Durations could read "1:60" (rounding); the export title stuck to the first patch
+    name; the auto-gain needed ~15 s to settle (now ≈ 4 dB/s when far from the target);
+    the live limiter's interpolator used a modulo per tap (≈ 20 % cheaper now); the
+    ceiling menu overflowed the mastering panel.
+
+### 14.3d Mobile & native release
+
+The app was made fully usable on phones and tablets without changing the desktop UI. Full description in
+[§ 18](#18-mobile-tablet--native-app); the wrapper in [NATIVE.md](NATIVE.md).
+
+* **Layout:** `touch` / `compact` / `land` modes; slim transport bar, bottom dock (Rack · Add · Keys · Play · Song · Master ·
+  More), bottom sheets, floating selection bar, safe-area insets, landscape rail, tablet sizes, a 320 px floor.
+* **Canvas:** one pointer-event state machine for mouse / touch / pen — pan with glide, pinch zoom, tap select, double-tap to
+  focus a module, long-press to move, semantic zoom (LOD) for far-out views, animated fit / focus, ‹ › module stepping.
+* **Patching:** drag with a lifted, snapping cable tip + edge auto-pan, **tap-to-patch**, dead-zone so taps never unplug,
+  connected-jack popover, cable depth slider in the selection bar.
+* **Controls:** finger-sized hit areas that scale with zoom, knob value bubble, knob popover (slider, reset, per-cable depth),
+  sideways-swipe hand-off to panning, tempo popover with tap tempo, drag-paint sequencer steps, multi-touch KEYS + on-screen piano.
+* **Files / dialogs:** share-sheet saving (no blocked auto-downloads), in-app confirm / prompt, export result card scrolls into view.
+* **Platform:** iOS audio session (silent switch, interruptions), wake lock, Media Session, Android back button, haptics, PWA
+  manifest + service worker + icons, Capacitor config / scripts / assets.
+* **Desktop improvements along the way:** toolbar no longer overflows below ~1700 px; the arrange-on-load `deoverlap` only
+  runs on touch; drag-painting sequencer steps now follows the first step touched (paint *or* erase).
+* **Fixed:** module move / drag handlers no longer leave listeners behind on `pointercancel`; `#app` is `position:fixed`
+  (no iOS 100vh jump).
+
 ### 14.4 Known limitations and design notes
 
 * **REVERB modulation is stepped.** Size/Decay/Damp/Diffuse changes rebuild the
@@ -1676,7 +1804,21 @@ Compatibility notes:
   PreDly/LowCut/HiCut/Mix.
 * **LFO relocking creates oscillators.** Every play/seek/loop relock of a synced LFO
   creates a new `OscillatorNode` (cheap, but visible in profilers).
-* **Master soft clipper.** It adds gentle saturation above about −2 dBFS.
+* **Live safety clipper.** The live master ends in a soft clipper with its knee at
+  −0.26 dBFS. The limiter before it holds the signal 1.5 dB lower, so it only acts on
+  rare overshoots. Exports don't use it.
+* **MP3 encoder: long blocks only.** There is no block switching, so very sharp
+  transients can smear slightly (pre-echo) at 128–192 kbps; 256–320 kbps are clean
+  in practice. Use WAV/FLAC for distribution.
+* **No gapless info in MP3s.** There is no LAME tag, so decoders don't trim the
+  encoder delay: decoded MP3s start with ≈ 24 ms of silence. Irrelevant for single
+  tracks; audible only in gapless album playback.
+* **Live mastering is a preview.** The live auto-gain rides slowly toward the target;
+  the export measures the whole song and is exact. Expect the live loudness reading
+  to wander ±1–2 LU around the target in dynamic songs.
+* **Export time** is dominated by rendering the rack (≈ 5× real time for the 20-module
+  Filth Lab preset on 4 cores, much faster for small racks). Renders are capped at
+  10 minutes.
 * **Feedback guard is conservative.** It assumes every module passes its inputs to its
   outputs, so it may add its 3 ms delay to a cable that doesn't strictly need it. It
   also can't see loops that only become audio-rate later (e.g. an LFO Rate cable
@@ -1696,12 +1838,16 @@ globals (`modules`, `connect`, `renderOffline`, `SHARE`, `history`…). Useful c
 keep:
 
 * Boot each preset from `file://` and `http://` and assert no console output.
-* Bounce two bars and assert `0 < peak ≤ 0.99`.
+* Export two bars as WAV and assert the integrated loudness and true peak with
+  ffmpeg (`-af ebur128=peak=true`), and that MP3/FLAC decode without errors.
 * Round-trip a share link and compare SEQ patterns.
 * Load a hostile link or file and assert the rack survives and nothing executes.
 * Record 2 bars at a known tempo and assert the WAV length.
 * Use real mouse events (Playwright `page.mouse`) for knob drags: synthetic
   `PointerEvent`s can't take pointer capture.
+* **Touch / mobile:** `python3 tests/mobile_smoke.py` (Playwright + Chromium, real touch via CDP) checks layout modes,
+  pinch / pan / double-tap / long-press, knob drag + popover + sideways hand-off, drag- and tap-to-patch, sheets, undo,
+  the piano and landscape / iPad / desktop layouts (§ 18.9).
 
 ---
 
@@ -1911,11 +2057,351 @@ These are the next steps if racks need to grow much further:
 * **One AudioContext = one audio thread.** Browsers don't spread a single graph
   across cores. Beyond one core's worth of DSP, the answer is cheaper DSP (above),
   not more modules.
-* **Song automation** is applied at the scheduler tick (about every 20 ms, 20 ms
-  ahead), not as sample-accurate AudioParam ramps. That is inaudible for sweeps and
+* **Song automation** is applied at the scheduler tick (live about every 20 ms;
+  in exports every 2048 frames ≈ 43 ms), not as sample-accurate AudioParam ramps. That is inaudible for sweeps and
   section changes, but very fast *cut* automation (e.g. a filter jump exactly on a
   beat) can land up to a tick late. Pattern changes, gaps and rolls are
   step-accurate.
 * **Visuals** run on the main thread with software-rendered canvases on some
   machines. An `OffscreenCanvas` in a worker would move them off the thread that
   generates events.
+
+---
+
+## 16. Mastering
+
+Mastering is the last step between a mix and a release: tone balance, glue, density,
+stereo image, and a loudness that matches where the track will be played, without
+ever clipping. MODULAR has a mastering chain on the master bus, so you **hear the
+master while you play**, and the export masters the file to the exact target.
+
+### 16.1 Thirty-second version
+
+1. Press **M** (or **✦ master**). Mastering is on by default (Streaming style, 70 %,
+   −14 LUFS).
+2. Click a **style** card. It applies instantly, with no clicks, while the song plays.
+3. Pick a **loudness target**: *Streaming* (−14 LUFS), *Club* (−8), *Loud* (−6) or
+   *Natural* (keep the mix level).
+4. Toggle **Original ⇄ Mastered** to compare. Turn on **⚖ level-match** to hear the
+   difference at equal loudness. Louder always *seems* better, and level-match removes
+   that bias.
+5. Press **E** and **Render & master**. The file lands on the target.
+
+### 16.2 The panel
+
+| Control | Function |
+|---|---|
+| **ON / OFF** | Mastering on/off. Off leaves the mix as it is, but the live output keeps its true-peak protection, and exports are still peak-safe. |
+| **Original / Mastered** | A/B switch. *Original* is the bus before any processing. |
+| **⚖ level-match** | While *Original* is selected, raise or lower it to the mastered short-term loudness, so you compare sound, not volume. |
+| **Style cards** | Streaming, Club, Warm, Punchy, Open, Clean (see below). |
+| **Amount** | 0–100 %. Scales the EQ moves, compression ratio, density, saturation and width of the style. 0 % is (almost) transparent; the loudness target still applies. |
+| **Loudness target** | Streaming −14 LUFS · Club −8 · Loud −6 · Natural (no loudness change, peak-safe only). Shared with the export dialog. |
+| **Display** | The combined EQ curve of the current style (in its colour), the live post-master spectrum behind it, and a gain-reduction bar on the right edge. |
+| **Meters** | Big number: short-term loudness (3 s), green within 1.5 LU of the target. Chips: **I** integrated loudness since play, **TP** true-peak hold, **GR** limiter gain reduction. |
+| **Width** | 50–160 % stereo width (side level). By default it follows the style. |
+| **mono bass** | Sums everything below 120 Hz to mono (side high-pass). Tighter low end; safe on club systems and vinyl. By default it follows the style (all except Clean). |
+| **peak** | True-peak ceiling: **−1 dBTP** (default; safe for streaming services and lossy codecs) or **−0.3 dBTP** (CD / club files that are never re-encoded). |
+
+Every change is an undo step, is saved with the patch, and travels in share links.
+
+### 16.3 Styles
+
+Values are at Amount = 100 %; Amount scales them.
+
+| Style | Character | Low shelf | Mud cut | Presence | Air | Glue comp | Density | Saturation | Width | Mono bass |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ☁ **Streaming** | balanced, detailed, translates everywhere | 85 Hz +1.2 | 280 Hz −1.5 | 3.2 kHz +1 | 12 kHz +2.2 | −20 dB, 2:1, 20/180 ms | 0.12 | 0.15 | 110 % | yes |
+| ⚡ **Club** | big low end, loud, tight & punchy | 60 Hz +2.8 | 260 Hz −2.2 | 2.5 kHz +1 | 11 kHz +1.5 | −22 dB, 2.6:1, 15/120 ms | 0.28 | 0.28 | 105 % | yes |
+| ☀ **Warm** | tape glow, rounded lows, silky top | 110 Hz +1.6 | 350 Hz −0.6 | 2.8 kHz −0.5 | 10 kHz −1.2 | −20 dB, 2:1, 30/250 ms | 0.10 | 0.45 | 100 % | yes |
+| ✊ **Punchy** | snappy transients, forward mids | 100 Hz +1.5 | 300 Hz −1.5 | 2.2 kHz +2 | 12 kHz +1 | −18 dB, 3:1, 45/90 ms (slow attack lets transients through) | 0.20 | 0.20 | 100 % | yes |
+| ✺ **Open** | air, width & sparkle | 80 Hz +0.8 | 320 Hz −2 | 4 kHz +1 | 13 kHz +3.2 | −18 dB, 1.8:1, 25/200 ms | 0.12 | 0.10 | 130 % | yes |
+| ✧ **Clean** | transparent polish, just louder & safer | 90 Hz +0.5 | 300 Hz −0.6 | 3 kHz +0.4 | 12 kHz +1.2 | −16 dB, 1.5:1, 30/200 ms | 0 | 0 | 100 % | no |
+
+### 16.4 Signal chain
+
+```text
+bus ─► trim ─► sub HP 20 Hz ─► low shelf ─► mud bell ─► presence bell ─► air shelf
+    ─► glue compressor (DynamicsCompressor, 8 dB knee)
+    ─► density (the SMASH 3-band upward/downward engine, gentle)
+    ─► parallel saturation (dry + 2×-oversampled tanh with a little even harmonic)
+    ─► M/S: side → high-pass 120 Hz (mono bass) → width gain
+    ─► true-peak limiter (worklet, 5 ms lookahead; drive = auto-gain)   [live only]
+    ─► A/B sum (Mastered, or Original × level-match gain)
+    ─► safety soft-clip [live only] ─► analyser/meter ─► monitor volume ─► speakers
+```
+
+* All parameter changes ramp (40 ms), so switching styles while playing is click-free.
+* **Live auto-gain:** the limiter meters its input and output loudness. The drive
+  follows `target − input short-term LUFS` (plus half of what the limiter is
+  currently eating), at ≈ 4 dB/s when far from the target and ≈ 1 dB/s when close, so
+  the preview settles on the target within a few seconds and then holds still. It is
+  frozen while stopped and in quiet passages (input below −45 LUFS), so breakdowns
+  don't get pumped up. *Natural* and OFF set the drive to 0.
+* The live chain is a **preview**. It is close to the export, but the export is
+  exact: it measures the whole song and sets one static gain (§ 17), instead of
+  riding the gain like the live auto-gain does.
+* Cost on the audio thread (measured at 48 kHz in Chromium): limiter ≈ 3.9 % of one
+  core, density ≈ 2.1 %, the native EQ / compressor / saturation / M/S nodes ≈ 3 %, so
+  about **9 % of one core** in total. Exports skip the live limiter (the exact one runs
+  afterwards), which also makes the render stage faster.
+
+---
+
+## 17. Export: MP3, WAV, FLAC
+
+### 17.1 The dialog
+
+**⬇ export** (or **E**) opens a four-step dialog:
+
+| Step | Options |
+|---|---|
+| **1 · what** | **whole song** (enabled when song mode has scenes; shows bars and duration) or **N bars** from the start; **+ tail** 0–30 s for reverb/delay tails (default 4 s). |
+| **2 · master** | **mastering** on/off, the current **style** (click it to open the mastering panel), and the **loudness target** pills. Same settings as the panel. |
+| **3 · format** | MP3 **320 / 256 / 192 / 128 kbps**, WAV **24-bit / 16-bit / 32-bit float**, FLAC **24-bit / 16-bit**. A one-line note says what each is for. The choice is remembered. |
+| **4 · tags** | **title** (defaults to the patch name, and follows it until you type your own) and **artist** (remembered). Year, BPM, encoder and a "Mastered: style · target" comment are added automatically. |
+| **stems** | Also export one **unmastered** 24-bit WAV per OUT module (up to 15), zipped. |
+
+**Render & master** runs three stages with a progress bar: **① rendering** (offline,
+faster than real time), **② mastering** (exact loudness + true peak), **③ encoding**.
+The file downloads automatically, and a result card appears with:
+
+* a waveform overview of the master;
+* **integrated LUFS**, **true peak (dBTP)**, **loudness range (LU)**, duration and sample
+  rate (green = on target / under the ceiling);
+* a plain-language note (e.g. "Hits Streaming loudness exactly…", or, if the limiter
+  would have had to crush the mix, what was reached and what to try instead);
+* an audio player to listen to the exact file, and a download button;
+* **same master, another format:** one click re-encodes the same master into any
+  other format in a few seconds, without rendering again.
+
+The export uses the live context's sample rate when it is 32, 44.1 or 48 kHz (the
+rates MP3 supports), else 48 kHz.
+
+### 17.2 Which target and format?
+
+| You want… | Target | Format |
+|---|---|---|
+| Spotify, Apple Music, YouTube, Tidal, SoundCloud | **Streaming** −14 LUFS, peak −1 | WAV 24 or FLAC 24 to the distributor; MP3 320 for sharing |
+| DJ sets, club play, a USB stick for CDJs | **Club** −8 LUFS | WAV 16 or MP3 320 |
+| Maximum loudness (competitive EDM/dubstep masters) | **Loud** −6 LUFS | WAV 24 |
+| Your own mix level, further processing elsewhere | **Natural**, or mastering off | WAV 32 float or WAV 24 |
+
+Streaming services turn loud masters *down* to about −14 LUFS, so a −6 LUFS master is
+not louder there, only more compressed. That is why Streaming is the default.
+
+### 17.3 The master stage (exact loudness)
+
+After the render, `normalizeLoudness` runs in a worker:
+
+1. Measure the integrated loudness (ITU-R BS.1770-4 / EBU R128, gated).
+2. Apply the gain needed to reach the target.
+3. **Soft-clip** only the transients more than 1.5 dB above the ceiling (tanh knee,
+   at most 2.5 dB). This keeps loud targets from making the limiter pump.
+4. **True-peak limit** to the ceiling minus 0.5 dB: 4× oversampled detection with the
+   BS.1770 reference filter, run on the exact true-peak curve of the clipped signal;
+   5 ms lookahead; sliding-minimum + moving-average gain (no overshoot on detected
+   peaks, no clicks); adaptive release (60 ms base; slower under sustained limiting).
+5. Measure again and correct the gain; repeat (at most 6 passes) until within
+   **0.1 LU** of the target.
+
+*Natural* (or mastering off) skips the loudness steps and only makes the file
+peak-safe. **MP3 gets 0.5 dB more true-peak headroom**, because lossy encoding creates
+new inter-sample peaks. Re-encoding a lossless master to MP3 (or back) re-runs this
+stage with the right headroom automatically.
+
+### 17.4 Formats
+
+| Format | Details |
+|---|---|
+| **MP3** 320/256/192/128 | MPEG-1 Layer III, CBR, joint stereo (M/S per frame), bit reservoir. An "Info" header gives players the exact duration and frame count; ID3v2.4 tags (UTF-8). Encoded in parallel: one segment per worker (up to 6), joined bit-exactly. |
+| **WAV 24-bit** | PCM, no dither needed. RIFF `LIST/INFO` tags. |
+| **WAV 16-bit** | PCM with TPDF dither (±1 LSB), so quiet fades don't turn into truncation distortion. |
+| **WAV 32-bit float** | IEEE float, unclipped. |
+| **FLAC 24 / 16** | Lossless (about 40 % smaller than WAV). Fixed predictors, best stereo decorrelation per block, partitioned Rice coding, Vorbis comments. 16-bit is TPDF-dithered first. |
+
+All encoders are written from scratch inside `index.html` (SECTION 24); nothing is
+downloaded.
+
+### 17.5 Validation
+
+Measured with ffmpeg 6 / libavcodec as the reference decoder and meter:
+
+* **MP3:** every test file decodes without a single error or warning; segment joins
+  are byte-identical to a single-threaded encode. Signal-to-noise ratio on a music
+  test signal: **37.8 / 27.6 / 22.8 dB at 320 / 192 / 128 kbps** (LAME at the same
+  rates: 27.8 / 23.9 / 20.7 dB). SNR is not a perceptual measure, and LAME has a real
+  psychoacoustic model; the point is that the encoder is sound, not that it beats LAME.
+  Speed: ≈ 16× real time per worker.
+* **FLAC:** decodes **bit-exactly** (sample-for-sample identical to the input PCM);
+  ≈ 8× real time.
+* **Loudness:** integrated loudness and LRA match ffmpeg's `ebur128` filter within
+  **0.05 LU**. Exports land on the target (Filth Lab preset): Streaming −14.0, Club
+  −8.1, Loud −6.1 LUFS, identical in ffmpeg.
+* **True peak:** the meter uses the BS.1770-4 reference interpolator, so it agrees
+  with compliant meters, and the master stage aims 0.5 dB under the ceiling. ffmpeg's
+  meter (a different, 192 kHz resampler) reads 0.4–0.7 dB higher on dense, heavily
+  limited material. With the default −1 dBTP ceiling, ffmpeg measured: Streaming
+  WAV −1.1 / FLAC −1.0; Club MP3 320 −1.3 (after decoding); Loud WAV −0.8. For that
+  last file, the BS.1770 reference filter reads −1.49 dBTP and a 16× Kaiser-windowed
+  reference reads −1.25 dBTP, so it complies with −1 dBTP on a compliant meter.
+* **Tags:** title/artist read back correctly by ffprobe for MP3 (ID3v2.4), WAV
+  (INFO) and FLAC (Vorbis comments).
+* **Speed:** a 66 s song of the Filth Lab preset (20 modules) exports in about 16–20 s
+  in headless Chromium on 4 cores: render ≈ 11–14 s, master ≈ 3 s, encode ≈ 1.5–3 s.
+  Simple patches are much faster (8 bars of Acid: 4.5 s including MP3).
+
+---
+
+## 18. Mobile, tablet & native app
+
+The same `index.html` adapts to the device. Nothing about the desktop experience changed; everything
+below is gated by two CSS classes that SECTION 1.5 of the script puts on `<html>`:
+
+| Class | When | What changes |
+|---|---|---|
+| `touch` | primary pointer is coarse (`@media (pointer:coarse)`), or `?ui=touch` | finger-sized controls, no hover states, no GPU-heavy blur, no idle animations, pinch / long-press / tap gestures |
+| `compact` | viewport < 1100 px wide or < 480 px tall, or a touch device < 1500 px wide (phones, all iPads), or `?ui=touch` | the **app layout**: slim transport bar, canvas, bottom **dock**, bottom **sheets** |
+| `land` | `compact` and a landscape phone (height < 520 px) | the dock becomes a left rail; sheets slide in from the right |
+
+Recommended use: **portrait** for patching and tweaking, **landscape** for the sequencer and the song
+arranger (more width). Tablets get the same layout with bigger sheets; the toolbar on a ≥ 1500 px touch screen or a desktop
+stays the classic one.
+
+### 18.1 Screen layout (compact)
+
+```
+┌──────────────────────────────────────────────┐
+│ ◆  ▶  ■  [124]  001.2.3·Drop      ↶  ↷       │  transport bar (level meter = thin line under it)
+├──────────────────────────────────────────────┤
+│        [⤢ fit] [−] [＋] [▢ multi-select]      │  floating view controls
+│                                              │
+│              the canvas (rack)               │  pinch · drag · double-tap
+│                                              │
+│  ‹  OSC 1  ›  [⤢] [⧉] [🎲] [🗑]               │  selection bar (cable: depth slider)
+├──────────────────────────────────────────────┤
+│ Rack  Add  Keys  ▶ Play  Song  Master  More  │  dock
+└──────────────────────────────────────────────┘
+```
+
+* **Rack** — every module, left → right; tap one to jump to it.  **Add** — module picker; the new module is placed in free
+  space near the view centre and zoomed into.  **Keys** — on-screen piano (§ 18.4).  **Play** — transport (also in the bar).
+  **Song** — the arranger, full-stage.  **Master** — the mastering panel above the dock.  **More** — patch select / save /
+  library / share / clear, **export** and record, monitor volume, engine performance, MIDI (only where Web MIDI exists),
+  fit view, help and (web only) *Install app*.
+* Sheets slide up (right in landscape), close with ✕, a swipe down on the handle, a tap on the dimmed background, or
+  Esc / the Android back button.
+* The first tap on the start screen creates the audio context (browser rule); after that the rack starts playing as on desktop.
+
+### 18.2 Gestures
+
+| Gesture | Does |
+|---|---|
+| Drag background (or a module's dead surface) | pan — keeps gliding after release |
+| Pinch | zoom around the fingers (and pan with them) |
+| Tap a module / tap background | select / clear selection |
+| **Double-tap** a module (header, body) | zoom to it, full width — knobs become thumb-sized |
+| Double-tap empty canvas | fit the whole rack |
+| Long-press a module (0.4 s) | pick it up and move it (at any zoom) |
+| Drag a module's header | move it (undoable) |
+| Drag a knob up / down | turn it; a read-out floats above the finger; haptic tick at the end stops |
+| Swipe **sideways** starting on a knob | pans the canvas instead of turning the knob |
+| **Tap a knob** | popover: big slider, ↺ reset, MIDI learn, and one **depth slider per modulating cable** (+ remove) |
+| Double-tap a knob | reset to default |
+| Drag from a jack | patch a cable (§ 18.3) |
+| Tap a connected **input** jack | list its cables; tap a name to edit that cable, ✕ to unplug |
+| Tap the BPM field | tempo popover: − / + buttons, slider, typed value, **tap tempo** |
+| ▢ (multi-select) on | tap headers to add/remove, or drag a box on the background |
+| Sequencer grid | touch a step to toggle; **drag paints** on (or off if the first step was on); pick a lane to draw pitch / velocity / gate… |
+| 2nd finger while a knob is held | fine — two knobs, or a knob and a pad, can be played at once |
+
+**Semantic zoom:** zoomed far out (below ≈ 0.4×) modules turn into labelled, tappable blocks and stop drawing — an overview
+that is also much cheaper on the CPU. Zoom in to use their controls.
+
+### 18.3 Patching by touch
+
+Two equivalent ways, mix them freely:
+
+1. **Drag** from an output ◯ (or from a connected input, to re-route) toward a valid destination. The cable end is
+   drawn ~30 px **above** your fingertip so you can see it, with a ring; it **snaps** to the nearest compatible input jack
+   or modulatable knob within ~34 px (valid targets pulse), and the canvas **auto-scrolls** when you hold it near an edge.
+   Release to connect; release on nothing to drop it. A press only becomes a drag after a small dead-zone, so a tap never
+   unplugs anything.
+2. **Tap-to-patch:** tap an output (it glows; a pill at the top says what to do), then tap an input jack or a knob. You may
+   pan and zoom between the two taps — a tap on the background, ✕ or Esc cancels.
+
+The selection bar then shows the new cable with a large depth slider, ⇅ invert, 1:1 and unplug.
+
+### 18.4 On-screen piano
+
+**Keys** opens a multi-touch keyboard (≈ 9 keys in portrait, more in landscape; −8va / +8va). It feeds the same note hub as
+the QWERTY piano and MIDI, so it plays every **KEYS** module whose *Listen* is on; touching a key lower makes it louder, sliding
+across keys glissandos. If the rack has no KEYS module (or it is not patched) a one-line hint and an *＋ add KEYS* button appear.
+The KEYS module's own mini keyboard is multi-touch too.
+
+### 18.5 Files, sharing, dialogs
+
+* **Export** never auto-downloads on a phone (that needs a user gesture and is blocked on iOS): when the render finishes
+  the result card offers **⤓ Save / share** (system share sheet: *Save to Files*, AirDrop, Drive…) and, if you ticked stems,
+  **⤓ Save stems (.zip)**. Desktop keeps the automatic download.
+* **Share** opens the system share sheet with the link (web) or a `.modular.json` file (native app without a public URL).
+  Import a patch file with *More → Library → import…*.
+* `window.confirm` / `prompt` were replaced by in-app dialogs (`uiConfirm` / `uiPrompt`): they work in web views, sit above the
+  on-screen keyboard and never interrupt the audio session.
+
+### 18.6 What was added to the code (map)
+
+| Where | What |
+|---|---|
+| CSS SECTION 11 | all touch / compact / landscape styling, sheets, dock, piano, popovers, LOD |
+| Script 1.5 | `UIM` (`touch` / `compact` / `land`), `uimApply()` on resize & rotation |
+| 1.6 | `uiDialog`, `uiConfirm`, `uiPrompt`, `icon()` (inline SVG icons) |
+| 1.7 | **`NATIVE`** — Capacitor bridge: `saveFile`, `share`, `haptic`, `onAppState`, `onUrlOpen`, `shareBase` |
+| 4 | `knobEl`: dead-zone, 200 px sweep, bubble, tap → popover, armed-cable drop, sideways → pan |
+| 5 | `applyView` (LOD), `deoverlap` / `settleRack` (touch-sized modules are taller than the desktop presets assume) |
+| 7 | `startCable` (drag + snap + lift + edge auto-pan), `patchArm` (tap-to-patch), `cableTargets` |
+| 8 | `showInspCompact` — the floating selection bar |
+| 9 | canvas gesture state machine (pan / pinch / glide / tap / long-press), `focusModule`, `stepModule`, `fitView(true)` |
+| **25** | layout re-parenting, sheets, dock, popovers, piano, audio session / lifecycle, double-tap synthesis, swipe-to-dismiss |
+
+The toolbar buttons keep their ids and handlers; in compact mode they are **re-parented** into the *More* sheet (and moved
+back on desktop), so every feature has exactly one implementation.
+
+### 18.7 Design notes & gotchas
+
+* **Hit areas** – jacks get extra padding cancelled by a negative margin (layout unchanged) and it scales with `1/zoom`
+  (`--iz`) so a jack stays easy to hit when zoomed out. Do **not** make `.jack` `position:relative` with a `::before`; and keep
+  the two `.jack:hover` rules un-wrapped: in Chromium, with no `:hover` rule on the jack, touches on the small round plugs were
+  resolved to an ancestor (reproduced in touch emulation; the flattened `html.touch` override removes the sticky glow).
+* **Double-tap** is synthesised (`dblclick` from two quick taps) because iOS does not send one when `touch-action:none`;
+  the browser's own `dblclick` is swallowed so handlers never run twice. Two quick taps on one spot = double-tap, so tap a
+  toggle twice *slowly*.
+* **Inputs** are 16 px on phones (iOS zooms the page on smaller fonts) and the BPM field is read-only (tap → popover).
+* **Performance** – touch drops `backdrop-filter`, idle cable animation and far-zoom drawing; canvases are not redrawn while
+  the rack is in LOD.
+* `touch-action:none` on the canvas means the browser never scrolls or zooms it, so gestures are never cancelled
+  (`pointercancel`); scrollable panels opt back in (`pan-y`).
+
+### 18.8 Native app
+
+See **[NATIVE.md](NATIVE.md)** for the Capacitor project (iOS + Android): `npm install`, `npm run add:ios|android`,
+`npm run assets`, `npm run ios|android`, release checklist and platform limits. The web app needs no changes to run inside
+the wrapper; `NATIVE` uses the Share / Filesystem / Haptics / App plugins when present and web APIs otherwise.
+
+As a **PWA** (no store): host `index.html`, `manifest.webmanifest`, `sw.js` and `icons/` on HTTPS (e.g. `npm run build`
+then upload `www/`); browsers offer *Install app* / *Add to Home Screen*, and the app then runs full-screen and offline.
+
+### 18.9 Testing on touch
+
+* Chromium device emulation (`has_touch=True, is_mobile=True`) and CDP `Input.dispatchTouchEvent` give real touch sequences
+  (Playwright's `touchscreen.tap` only taps; use a CDP session for drags and two-finger pinches).
+* Wait > 350 ms between test taps near the same spot, or they become a double-tap (zoom-to-module).
+* Keep coordinates in CSS pixels (not device pixels).
+* Also test: rotation mid-gesture, the Android back button (`closeTopmost()`), an interrupted `AudioContext`, a 320 px wide
+  screen, and iPad split view.
+* `tests/mobile_smoke.py` automates the list below (exit code 0 = pass; pass a URL to test a served build).
+* Things verified in emulation: pinch zoom, glide, long-press move, header drag + undo, knob drag / popover / double-tap
+  reset / sideways pan hand-off, drag-patch with snap, tap-to-patch, connected-jack popover, sheets, piano chords and
+  glissando, sequencer paint, multi-select marquee, all 20 module types add / focus / popover without errors,
+  export → save/share on a simulated iPhone, Capacitor bridge with a mocked `Capacitor` object.
+
