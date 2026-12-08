@@ -1,0 +1,53 @@
+/* =============================================================================
+   CSS SECTION 9 · OVERLAYS (splash, help, library) AND TOASTS
+   ========================================================================== */
+.ov{position:fixed;inset:0;z-index:200;display:grid;place-items:center;
+  background:rgba(4,6,10,.82);backdrop-filter:blur(9px)}
+.ov.hide{display:none}
+
+.card{
+  width:min(680px,92vw);max-height:86vh;overflow:auto;padding:26px 28px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(22,29,45,.95),rgba(12,16,26,.95));
+  border:1px solid var(--line2);box-shadow:0 40px 90px -30px #000;
+}
+.card h1{font-family:var(--mono);font-size:22px;letter-spacing:.3em;margin-bottom:4px}
+.card h1 b{color:var(--acc)}
+.card p{font-size:12.5px;line-height:1.65;color:#aebdd6;margin:8px 0}
+.card h3{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);
+  margin:16px 0 6px}
+.card kbd{font-family:var(--mono);font-size:10.5px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+.card ul{margin-left:16px;font-size:12px;line-height:1.8;color:#aebdd6}
+.big{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+.big button{padding:11px 18px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  border-radius:10px}
+
+/* patch library list */
+.card.lib{width:min(780px,94vw)}
+.libhead{display:flex;align-items:center;gap:10px}
+#libsearch{flex:1;font-size:12px;padding:7px 10px;background:rgba(0,0,0,.35);cursor:text}
+.libgrid{display:flex;flex-wrap:wrap;gap:8px}
+.libgrid button{padding:9px 14px;font-size:11.5px}
+#liblist{max-height:40vh;overflow:auto;margin-top:4px;padding-right:4px}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);margin-bottom:6px}
+@media (hover:hover){.lrow:hover{background:rgba(255,255,255,.08);border-color:var(--line2)}}
+.lrow.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px rgba(34,211,238,.3)}
+.lrow .lname{font-size:12.5px;color:#e9f1ff;flex:1;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.lrow .lmeta{font-family:var(--mono);font-size:9.5px;color:var(--dim);white-space:nowrap}
+.lrow .lacts{display:flex;gap:4px;flex:none}
+.lrow .lacts button{padding:4px 7px;font-size:10px}
+.lempty{font-size:12px;color:var(--dim);padding:12px 2px}
+
+/* transient status messages */
+#toast{position:fixed;bottom:46px;left:50%;transform:translateX(-50%);z-index:150;
+  pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.tmsg{font-family:var(--mono);font-size:11px;padding:7px 13px;border-radius:8px;
+  background:rgba(10,14,22,.95);border:1px solid var(--line2);color:#dce5f5;
+  animation:tin .25s}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+button:disabled{opacity:.3;pointer-events:none}
+/* CSS Section 5 */
+#marquee{position:absolute;display:none;z-index:20;pointer-events:none;
+  border:1px solid var(--acc);background:rgba(34,211,238,.08);border-radius:3px}

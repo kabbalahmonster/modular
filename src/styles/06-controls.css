@@ -1,0 +1,39 @@
+/* =============================================================================
+   CSS SECTION 7 · KNOBS AND SMALL WIDGETS
+   -----------------------------------------------------------------------------
+   A knob is an SVG with four layers:
+     .ktrk  static track          .karc  current value arc (module colour)
+     .kmod  modulation range ring .kdot  live modulated value dot (yellow)
+   ========================================================================== */
+.kn{width:50px;display:flex;flex-direction:column;align-items:center;gap:0;
+  position:relative;cursor:ns-resize}
+.kn svg{width:40px;height:40px;overflow:visible;display:block}
+.kn .hit{position:absolute;inset:0 5px 14px 5px;border-radius:50%}  /* drop target */
+.kn .kl{font-size:7.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;max-width:50px;text-align:center}
+.kn .kv{font-family:var(--mono);font-size:8.5px;color:#cfe0f5;white-space:nowrap;line-height:1.1}
+@media (hover:hover){.kn:hover .kl{color:#fff}}
+.kn.modded .kl{color:#fde047}              /* label turns yellow when modulated */
+
+.ktrk{stroke:rgba(255,255,255,.13);stroke-width:3.4;fill:none;stroke-linecap:round}
+.karc{stroke:var(--mc);stroke-width:3.4;fill:none;stroke-linecap:round;
+  filter:drop-shadow(0 0 4px var(--mc))}
+.kmod{stroke:#fde047;stroke-width:1.6;fill:none;opacity:.85;stroke-linecap:round}
+.kdot{fill:#fde047;filter:drop-shadow(0 0 4px #fde047)}
+.kind{stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+
+.fxgrid{display:grid;gap:3px;flex:1;min-width:0;align-self:center;margin-left:4px}
+.fxgrid button{padding:3px 0;font-size:8.5px;min-width:0}
+.fxgrid .thumb{padding:2px}
+.fxgrid .thumb canvas{display:block;width:100%;height:14px;opacity:.75}
+.fxgrid .thumb.on canvas{opacity:1}
+.sel2{font-size:9.5px;padding:3px 4px;border-radius:6px;flex:1;min-width:0;
+  background:rgba(0,0,0,.35)}                                  /* in-module select  */
+.tg{font-size:8.5px;padding:3px 6px;border-radius:6px;letter-spacing:.08em;
+  text-transform:uppercase;flex:1}                             /* toggle / tool btn */
+.pad{flex:1;height:30px;border-radius:8px;font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;
+  background:radial-gradient(circle at 50% 0,rgba(255,255,255,.13),rgba(255,255,255,.02))}
+.pad.hit{background:var(--mc);color:#000;box-shadow:0 0 20px var(--mc)}
+.minilbl{font-size:7.5px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;
+  width:100%;margin-top:3px;border-top:1px solid var(--line);padding-top:3px}

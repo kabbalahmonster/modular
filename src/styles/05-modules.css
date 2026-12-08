@@ -1,0 +1,67 @@
+/* =============================================================================
+   CSS SECTION 6 · MODULE CHROME (frame, header, jacks, viz canvas)
+   ========================================================================== */
+.mod{
+  position:absolute;border-radius:13px;background:var(--panel);
+  border:1px solid var(--line2);backdrop-filter:blur(14px);z-index:10;
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.03) inset;
+  animation:pop .22s cubic-bezier(.2,1.5,.4,1);
+}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.mod.sel{border-color:var(--mc);
+  box-shadow:0 0 0 1px var(--mc),0 0 26px -4px var(--mc),0 18px 40px -18px #000}
+
+.mhead{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:grab;
+  border-radius:12px 12px 0 0;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.01));
+}
+.mhead .dot{width:7px;height:7px;border-radius:50%;background:var(--mc);
+  box-shadow:0 0 9px var(--mc);flex:none}
+.mhead .ttl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#e9f1ff;
+  flex:1;white-space:nowrap;overflow:hidden}
+.mhead .mb{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;
+  font-size:10px;color:var(--dim);border:1px solid transparent;cursor:pointer;
+  background:none;padding:0}
+@media (hover:hover){.mhead .mb:hover{color:#fff;background:rgba(255,255,255,.12)}}
+
+.mbody{padding:7px}
+.mod.col .mbody{display:none}            /* collapsed module = header only */
+
+/* the I/O row: inputs on the left, visualiser in the middle, outputs on the right */
+.iorow{display:flex;gap:6px;align-items:stretch}
+.iocol{display:flex;flex-direction:column;gap:4px;justify-content:flex-start;flex:none}
+.iocol.out{align-items:flex-end}
+.iocenter{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+
+.jack{display:flex;align-items:center;gap:4px;cursor:crosshair}
+.iocol.out .jack{flex-direction:row-reverse}
+.plug{
+  width:13px;height:13px;border-radius:50%;flex:none;background:#0a0d14;
+  border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 0 5px rgba(0,0,0,.9);
+  transition:.15s;position:relative;
+}
+/* NOTE: the two .jack:hover rules are deliberately NOT wrapped in (hover:hover). With no :hover rule on the jack,
+   Chromium's touch hit-testing resolves taps on the small round plugs to an ancestor (verified in emulation);
+   html.touch below flattens them so a tap doesn't leave a sticky glow. */
+.jack:hover .plug{border-color:var(--mc);box-shadow:0 0 11px var(--mc)}
+.plug.conn{background:var(--mc);border-color:var(--mc);box-shadow:0 0 9px var(--mc)}
+.jack .jl{font-size:7.5px;letter-spacing:.07em;color:var(--dim);text-transform:uppercase;
+  white-space:nowrap}
+.jack:hover .jl{color:#fff}
+.jack[data-kind=trig] .plug{border-radius:3px}        /* square = trigger jack */
+
+/* while dragging a cable, compatible destinations pulse */
+body.drag-sig  .jack[data-kind=sig][data-dir=in] .plug,
+body.drag-sig  .kn .hit{animation:cand .8s ease-in-out infinite}
+body.drag-trig .jack[data-kind=trig][data-dir=in] .plug{animation:cand .8s ease-in-out infinite}
+@keyframes cand{0%,100%{box-shadow:0 0 0 rgba(34,211,238,0)}
+                50%{box-shadow:0 0 12px 2px rgba(34,211,238,.8)}}
+
+canvas.viz{
+  display:block;width:100%;border-radius:7px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.3));
+}
+
+.ctrls{display:flex;flex-wrap:wrap;gap:4px 2px;margin-top:6px;align-items:flex-start}
+.row{display:flex;gap:4px;width:100%;align-items:center;flex-wrap:wrap}

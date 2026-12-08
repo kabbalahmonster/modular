@@ -6,9 +6,9 @@
  *   • Everything else is "stale while revalidate".
  * Bump CACHE to force every client to drop old files. This file is NOT used inside the
  * native (Capacitor) wrapper — the app is already bundled there. */
-const CACHE = 'modular-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest',
-               './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/icon-32.png'];
+const CACHE = 'modular-v2';
+/* `npm run build` expands this list with every ordered source asset. */
+const SHELL = [/*BUILD_ASSETS*/];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

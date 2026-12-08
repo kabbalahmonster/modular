@@ -1,0 +1,22 @@
+/* =============================================================================
+   CSS SECTION 4 · LEFT PALETTE (one button per module type)
+   ========================================================================== */
+#palette{
+  background:linear-gradient(180deg,rgba(14,19,30,.92),rgba(8,11,18,.92));
+  border-right:1px solid var(--line);display:flex;flex-direction:column;
+  align-items:center;gap:4px;padding:8px 0;overflow-y:auto;z-index:30;
+  backdrop-filter:blur(10px);
+}
+#palette::-webkit-scrollbar{width:0}
+.pgrp{font:7px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
+  width:46px;text-align:center;padding-top:6px;margin-top:2px;border-top:1px solid var(--line);flex:none}
+.pgrp:first-child{border-top:0;margin-top:0;padding-top:0}
+.pbtn{
+  width:46px;height:35px;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.04);
+  border:1px solid var(--line);cursor:grab;position:relative;flex:none;
+}
+.pbtn span.g{font-size:15px;line-height:1}                                   /* glyph */
+.pbtn span.t{font-size:7.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+@media (hover:hover){.pbtn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}}
+@media (hover:hover){.pbtn:hover span.t{color:#fff}}

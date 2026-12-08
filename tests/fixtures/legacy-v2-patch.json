@@ -1,0 +1,13 @@
+{
+  "v": 2,
+  "kind": "patch",
+  "mods": [
+    { "id": "m1", "t": "out", "n": "OUT 1", "x": 640, "y": 120, "c": 0, "p": { "gain": 0.8, "pan": 0, "lim": 1 }, "s": null, "mc": null },
+    { "id": "m2", "t": "scope", "n": "SCOPE 1", "x": 140, "y": 120, "c": 0, "p": { "mode": "scope", "size": "M", "freeze": 0, "time": 12, "gain": 1, "trig": 0, "glow": 0.55 }, "s": null, "mc": null }
+  ],
+  "cs": [
+    { "f": ["m1", "thru"], "t": ["m2", "in"], "a": 1 }
+  ],
+  "bpm": 124,
+  "master": { "on": true, "style": "stream", "amount": 0.7, "target": "stream", "ceiling": -1, "width": null, "mono": null }
+}

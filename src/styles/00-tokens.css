@@ -1,0 +1,29 @@
+/* =============================================================================
+   CSS SECTION 1 · DESIGN TOKENS
+   -----------------------------------------------------------------------------
+   Every colour/size used more than once lives here. Change the look of the whole
+   app by editing these few variables.
+   `color-scheme:dark` is what forces native <select> popup lists to render dark.
+   ========================================================================== */
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  color-scheme:dark;                      /* dark native widgets (select popups) */
+
+  --bg:#06080d;                            /* page background                    */
+  --bg2:#0a0e16;
+  --panel:rgba(20,26,40,.78);              /* module glass                       */
+  --panel2:rgba(28,36,54,.9);
+  --line:rgba(255,255,255,.09);            /* hairline borders                   */
+  --line2:rgba(255,255,255,.16);
+  --txt:#dce5f5;                           /* primary text                       */
+  --dim:#768ab0;                           /* secondary text                     */
+  --acc:#22d3ee;                           /* UI accent (cyan)                   */
+  --warn:#fb7185;                          /* destructive / record               */
+
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+
+/* NOTE: each module sets its own --mc (module colour) inline; all module-local
+   styling (jacks, knob arcs, selection glow) references var(--mc).            */

@@ -84,6 +84,10 @@ with sync_playwright() as p:
     pg.evaluate("fitView()"); pg.wait_for_timeout(200)
     x0 = pg.evaluate("view.x"); T.drag(100, 700, 200, 700, steps=6); pg.wait_for_timeout(700)
     check('background drag pans (with glide)', pg.evaluate("view.x") - x0 > 80)
+    # Re-center after the inertia test. Newer Chromium releases can carry the
+    # glide farther than the original fixed coordinates assumed, leaving the
+    # filter under the dock or outside the visual viewport.
+    pg.evaluate("fitView()"); pg.wait_for_timeout(500)
     c = pg.evaluate("(()=>{const m=modules.find(m=>m.type==='filter');const r=m.el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.touchscreen.tap(*c); pg.wait_for_timeout(400)
     check('tap selects a module', pg.evaluate("selMod&&selMod.type==='filter'"))

@@ -1,8 +1,9 @@
 # ◆ MODULAR — a serverless web modular synthesizer & mini-DAW
 
 MODULAR is a patchable synthesizer, drum machine, step sequencer, song arranger,
-mastering suite and offline renderer that lives in **one static HTML file**
-(`index.html`, ~13,400 lines, no dependencies, no build step, no network calls).
+mastering suite and offline renderer. Its dependency-free source is split by subsystem under
+`src/`; `index.html` is the static app shell and `npm run build` produces the validated web/native
+bundle in `www/`. There are no runtime dependencies, backend services, or network calls.
 It is **fully touch-first**: on a phone or tablet it turns into an app (bottom dock, sheets, pinch-zoom
 canvas, finger-sized controls, on-screen piano) and it ships ready to be wrapped as a native iOS / Android
 app. See [§ 18 Mobile, tablet & native app](#18-mobile-tablet--native-app) and [NATIVE.md](NATIVE.md).
@@ -26,7 +27,7 @@ is compressed into the link's `#hash`, so no server is ever involved.
 > [song arranger](#7-song-arranger-scenes) with **✨ Make song** (one loop → a full
 > arrangement), and **[mastering](#16-mastering) + [export](#17-export-mp3-wav-flac)**:
 > six one-click mastering styles that you hear live, loudness targets (−14 / −8 / −6
-> LUFS), and built-in MP3 / WAV / FLAC encoders, all in the same file.
+> LUFS), and built-in MP3 / WAV / FLAC encoders.
 
 ---
 
@@ -66,8 +67,8 @@ is compressed into the link's `#hash`, so no server is ever involved.
 4. **M** opens mastering (click a style to hear it), **E** exports an MP3/WAV/FLAC at
    the chosen loudness (§ 16, § 17).
 
-**Hosting:** copy `index.html` to any static host (GitHub Pages, S3, Netlify, a USB
-stick). Nothing else is required.
+**Hosting:** run `npm run build`, then publish the generated `www/` directory to any
+static host (GitHub Pages, S3, Netlify, or a USB stick). `npm run serve` previews that exact build.
 
 **`file://` and `http(s)://` both work.** The AudioWorklets (CRUSH DSP and the
 recorder tap) load from a Blob URL; where that is refused (Chromium on `file://`) they
@@ -1173,15 +1174,20 @@ than JSON.
 
 ### File layout
 
-`index.html` contains three blocks:
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the complete dependency/order contract.
 
-1. **`<style>`:** CSS in 10 labelled sections (tokens, layout, toolbar, palette,
-   stage/cables, module chrome, knobs, inspector, overlays, song/export). Each module
-   sets its own colour via `--mc`.
-2. **`<body>`:** the static skeleton: toolbar, palette, stage (`#scene` with the SVG
-   `#wires` layer), inspector, toast area, and overlays (splash, export, library,
-   help).
-3. **`<script>`:** the application, in numbered sections:
+- `index.html` — static DOM shell and ordered classic-script entrypoint. Classic scripts deliberately
+  preserve direct `file://` operation and the shared global environment used by patches and tests.
+- `src/styles/` — 11 cascade layers: tokens, shell, toolbar, palette, stage, modules, controls,
+  inspector, overlays, workspaces, and mobile.
+- `src/scripts/` — core systems in execution order; module implementations live independently in
+  `src/scripts/modules/`.
+- `scripts/build.mjs` — validates config and every referenced asset, injects runtime config, builds
+  `www/`, and generates the complete PWA pre-cache list.
+- `tests/` — structural/syntax checks, a legacy schema-v2 fixture, core browser regression tests,
+  and real-touch mobile smoke tests.
+
+The JavaScript subsystems are:
 
 | § | Section | Responsibility |
 |---|---|---|
@@ -1832,10 +1838,24 @@ The app was made fully usable on phones and tablets without changing the desktop
 
 ### 14.5 Testing
 
-There is no test suite in the repo. All of the verification above was done by driving
-the page in headless Chromium with Playwright, using `page.evaluate` against the app's
-globals (`modules`, `connect`, `renderOffline`, `SHARE`, `history`…). Useful checks to
-keep:
+Run the dependency-free structural/build gate with:
+
+```bash
+npm test
+```
+
+With Python Playwright and Chromium installed, run the browser suites against both source and build:
+
+```bash
+python3 tests/core_smoke.py
+python3 tests/mobile_smoke.py
+npm run build && npm run serve
+python3 tests/core_smoke.py http://localhost:8080/
+python3 tests/mobile_smoke.py http://localhost:8080/
+```
+
+The suites use `page.evaluate` against the app's globals (`modules`, `connect`, `renderOffline`,
+`SHARE`, `history`…) and real touch input through CDP. Coverage includes:
 
 * Boot each preset from `file://` and `http://` and assert no console output.
 * Export two bars as WAV and assert the integrated loudness and true peak with
@@ -2404,4 +2424,3 @@ then upload `www/`); browsers offer *Install app* / *Add to Home Screen*, and th
   reset / sideways pan hand-off, drag-patch with snap, tap-to-patch, connected-jack popover, sheets, piano chords and
   glissando, sequencer paint, multi-select marquee, all 20 module types add / focus / popover without errors,
   export → save/share on a simulated iPhone, Capacitor bridge with a mocked `Capacitor` object.
-

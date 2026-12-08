@@ -1,21 +1,22 @@
 # Wrapping MODULAR as a native iOS / Android app
 
-MODULAR is one static file (`index.html`), so the native app is simply that file running inside
-a system web view. This repo ships everything needed to do that with **[Capacitor](https://capacitorjs.com)**:
-a config, icon / splash artwork, a build script and a post-processing script. The web app already
+MODULAR builds to a static dependency-free app shell in `www/`, so the native app is that bundle
+running inside a system web view. This repo ships the Capacitor config, web icon, build script, and
+post-processing script needed to do that with **[Capacitor](https://capacitorjs.com)**. The web app already
 contains the native glue (share sheet, haptics, audio-session handling, Android back button,
 lifecycle) and falls back to normal web APIs when it is **not** inside a wrapper, so the same
 `index.html` is simultaneously the website, an installable PWA and the native app.
 
 ```
-index.html              the whole app (also the website)
+index.html              static DOM shell and ordered source entrypoint
+src/styles/             split visual layers
+src/scripts/            split application subsystems and module implementations
 manifest.webmanifest    PWA manifest            (web install: "Add to Home Screen")
 sw.js                   PWA service worker      (offline; never used inside the native wrapper)
 icons/                  PWA / favicon icons (any + maskable)
-assets/                 1024 px icon + 2732 px splash sources for `@capacitor/assets`
 capacitor.config.json   app id, colours, status bar, splash, web view options
 modular.config.json     runtime config baked in by the build (share-link base URL)
-scripts/build.mjs       index.html + manifest + icons  →  www/      (no bundler; fills MODULAR_CONFIG)
+scripts/build.mjs       validates/copies the app shell → www/ (no bundler; fills MODULAR_CONFIG)
 scripts/serve.mjs       static server for testing www/ on http://localhost:8080
 scripts/native-setup.mjs  idempotent Info.plist / AndroidManifest tweaks (background audio, keyboard)
 package.json            npm scripts + the Capacitor dependencies
@@ -44,7 +45,7 @@ npm install
 npm run add:ios          # macOS only
 npm run add:android
 
-# 4. icons + splash screens for every density, from assets/
+# 4. optional: after adding icon/splash source art under assets/, generate every density
 npm run assets
 ```
 
@@ -55,8 +56,9 @@ npm run ios              # build → cap sync → open Xcode      (then ▶ Run 
 npm run android          # build → cap sync → open Android Studio
 ```
 
-Edit `index.html`, run `npm run sync` (or `npm run ios` / `android` again) and re-run from the IDE.
-There is **no** transpile step: what you edit is what ships. For quick UI work use a browser with
+Edit the relevant file under `src/` (or the DOM shell in `index.html`), run `npm run sync` (or
+`npm run ios` / `android` again), and re-run from the IDE. There is **no** transpile step: what you
+edit is what ships. For quick UI work use a browser with
 device emulation (`http://localhost:8080` via `npm run serve`) or append `?ui=touch` to force the
 phone layout on a desktop window.
 

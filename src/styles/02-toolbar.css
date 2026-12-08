@@ -1,0 +1,51 @@
+/* =============================================================================
+   CSS SECTION 3 · TOP TOOLBAR (transport, recorder, patch, master)
+   ========================================================================== */
+#bar{
+  grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 12px;
+  background:linear-gradient(180deg,rgba(16,22,34,.95),rgba(10,14,22,.9));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(12px);z-index:40;
+}
+.logo{font-family:var(--mono);font-size:12.5px;letter-spacing:.22em;color:#fff;
+  text-shadow:0 0 18px rgba(34,211,238,.75)}
+.logo b{color:var(--acc)}
+
+.bgroup{display:flex;align-items:center;gap:6px}    /* a cluster of controls */
+.sep{width:1px;height:22px;background:var(--line)}  /* vertical divider      */
+.lbl{font-size:9.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+
+/* generic form controls (also used inside modules) */
+button,select,input{
+  font-family:var(--sans);color:var(--txt);background:rgba(255,255,255,.05);
+  border:1px solid var(--line2);border-radius:8px;padding:5px 9px;font-size:11.5px;
+  cursor:pointer;transition:.15s;outline:none;
+}
+@media (hover:hover){button:hover,select:hover{background:rgba(34,211,238,.16);border-color:rgba(34,211,238,.5)}}
+button:active{transform:translateY(1px)}
+button.on{background:rgba(34,211,238,.22);border-color:var(--acc);color:#fff;
+  box-shadow:0 0 14px rgba(34,211,238,.35)}
+button.play.on{background:rgba(74,222,128,.2);border-color:#4ade80;
+  box-shadow:0 0 16px rgba(74,222,128,.35)}
+select,option,optgroup{background:#0d1320;color:var(--txt)}
+select{padding:5px 6px}
+
+/* drag-to-change numeric field (BPM, record bars) */
+.num{font-family:var(--mono);font-size:12px;width:54px;text-align:center;
+  cursor:ns-resize;background:rgba(0,0,0,.35)}
+
+#pos{font-family:var(--mono);min-width:56px;text-align:center;white-space:nowrap}
+
+/* record button pulses while armed */
+#rec.on{background:rgba(251,113,133,.25);border-color:var(--warn);color:var(--warn);
+  box-shadow:0 0 14px rgba(251,113,133,.5);animation:rblink 1s infinite}
+@keyframes rblink{50%{opacity:.45}}
+
+/* master volume slider + output meter */
+#mvol{width:84px;height:4px;-webkit-appearance:none;background:rgba(255,255,255,.14);
+  border:0;border-radius:3px;cursor:pointer}
+#mvol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+  background:var(--acc);box-shadow:0 0 10px var(--acc)}
+#meter{width:70px;height:8px;border:1px solid var(--line2);border-radius:3px;
+  overflow:hidden;background:#000}
+#meter i{display:block;height:100%;width:0%;transition:width .05s;
+  background:linear-gradient(90deg,#4ade80,#fde047 70%,#fb7185)}

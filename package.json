@@ -2,9 +2,12 @@
     "name": "modular-synth",
     "version": "1.0.0",
     "private": true,
-    "description": "MODULAR — a serverless web modular synthesizer & mini-DAW. The web app is one static file; this package only wraps it for iOS / Android with Capacitor.",
+    "description": "MODULAR — a dependency-free web modular synthesizer and mini-DAW with a validated static build and Capacitor wrappers.",
     "scripts": {
       "build": "node scripts/build.mjs",
+      "check": "node tests/structure.test.mjs",
+      "test": "npm run check && npm run build && node tests/build.test.mjs",
+      "dev": "npm run build && npm run serve",
       "serve": "node scripts/serve.mjs",
       "assets": "npx capacitor-assets generate --iosProject ios --androidProject android",
       "add:ios": "npm run build && npx cap add ios && node scripts/native-setup.mjs",
@@ -26,10 +29,12 @@
     },
     "devDependencies": {
       "@capacitor/android": "^7.0.0",
-      "@capacitor/assets": "^3.0.5",
+      "@capacitor/assets": "^4.0.0",
       "@capacitor/cli": "^7.0.0",
       "@capacitor/ios": "^7.0.0"
     },
+    "overrides": {
+      "tar": "^8.1.5"
+    },
     "engines": { "node": ">=20" }
   }
-  

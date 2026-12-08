@@ -1,0 +1,26 @@
+/* =============================================================================
+   CSS SECTION 2 · PAGE SHELL & LAYOUT GRID
+   -----------------------------------------------------------------------------
+   #app is a 2x3 grid:   [ toolbar spanning both columns ]
+                         [ palette | stage                ]
+                         [ inspector spanning both        ]
+   ========================================================================== */
+html,body{
+  height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  user-select:none;touch-action:none;            /* we handle all gestures ourselves */
+}
+
+body{
+  background:
+    radial-gradient(1200px 800px at 15% -10%,rgba(34,211,238,.10),transparent 60%),
+    radial-gradient(1000px 700px at 95% 110%,rgba(168,85,247,.10),transparent 60%),
+    linear-gradient(180deg,#070a11,#05070c);
+}
+
+#app{
+  display:grid;
+  grid-template-columns:62px 1fr;
+  grid-template-rows:46px 1fr 34px;
+  height:100%;
+}

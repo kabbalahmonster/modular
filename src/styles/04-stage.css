@@ -1,0 +1,25 @@
+/* =============================================================================
+   CSS SECTION 5 · STAGE (pan/zoom canvas) AND CABLES
+   -----------------------------------------------------------------------------
+   #stage  = fixed viewport with the dotted grid background
+   #scene  = the infinite "world"; we translate/scale THIS element
+   #wires  = SVG layer inside the scene holding every cable
+   ========================================================================== */
+#stage{
+  position:relative;overflow:hidden;cursor:default;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.055) 1px,transparent 0);
+  background-size:26px 26px;
+}
+#scene{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
+#wires{position:absolute;left:0;top:0;width:100px;height:100px;overflow:visible;
+  pointer-events:none;z-index:5}
+#wires path{fill:none}
+
+/* each cable = 3 stacked paths: invisible fat hit area, soft glow, animated dashes */
+.wire-hit{stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.wire-bg{stroke-width:4.2;opacity:.32;stroke-linecap:round}
+.wire-fg{stroke-width:1.7;stroke-dasharray:7 9;stroke-linecap:round;
+  animation:flow 1.1s linear infinite}
+.wire.trig .wire-fg{stroke-dasharray:2 8;animation-duration:.5s}   /* trigger cables */
+.wire.sel .wire-bg{opacity:.95;stroke-width:5.4}                   /* selected cable */
+@keyframes flow{to{stroke-dashoffset:-32}}

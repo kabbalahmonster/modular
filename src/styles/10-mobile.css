@@ -1,0 +1,423 @@
+/* =============================================================================
+   CSS SECTION 11 · MOBILE, TOUCH & NATIVE-WRAPPER LAYER
+   -----------------------------------------------------------------------------
+   Two independent switches, both set on <html> by JS (SECTION 25, uimApply):
+     html.touch    primary pointer is coarse (phone / tablet)  → bigger hit targets,
+                   no hover states, no GPU-heavy blur, no idle animations
+     html.compact  narrow or short viewport                    → the "app" layout:
+                   slim transport bar · canvas · bottom dock · bottom sheets
+     html.land     compact AND landscape phone                 → dock becomes a left
+                   rail and sheets slide in from the right
+   Desktop (neither class) is untouched. `?ui=touch|desktop` in the URL forces a mode.
+   ========================================================================== */
+:root{
+  --sat:env(safe-area-inset-top,0px);    --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);   --sar:env(safe-area-inset-right,0px);
+  --bar-h:52px;  --dock-h:58px;
+  --sheet-bg:linear-gradient(180deg,rgba(24,31,48,.99),rgba(11,15,24,.99));
+}
+html,body{overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iOS will not let you type into a field that is user-select:none */
+input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+#app{position:fixed;inset:0;height:auto}
+.hide{display:none!important}
+.only-touch{display:none}
+html.touch .only-touch{display:block}
+html.touch .only-desktop{display:none}
+.ov .tips{margin-left:18px}.tip-rot{font-size:11.5px!important;color:var(--dim)!important}
+
+#emptyhint{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:40;display:none;flex-direction:column;align-items:center;gap:8px;text-align:center;width:min(80%,320px)}
+#emptyhint:not(.hide){display:flex!important}
+#emptyhint b{font:600 15px var(--sans);letter-spacing:.06em;color:#fff}
+#emptyhint span{font-size:12.5px;line-height:1.5;color:var(--dim)}
+#emptyhint button{margin-top:6px;min-height:48px;padding:0 22px;font-size:14px;border-radius:14px;border-color:rgba(34,211,238,.6);background:rgba(34,211,238,.16)}
+/* elements that only exist in the compact layout */
+#stools,#dock,#piano,#sheet,#sheetov,#patchhint,#emptyhint{display:none}
+
+/* ---- in-app confirm / prompt (replaces window.confirm / prompt) ---- */
+#dlg{z-index:500;place-items:center}
+html.compact #dlg{place-items:start center;padding-top:calc(var(--sat) + 12vh)}   /* above the on-screen keyboard */
+.card.dlg{width:min(400px,92vw);padding:20px 20px 16px}
+.card.dlg p{font-size:14px;line-height:1.5;color:#e2e8f0;margin:0 0 12px;white-space:pre-wrap}
+.dlg-in{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;background:rgba(0,0,0,.4);cursor:text;margin-bottom:12px}
+.dlg-btns{display:flex;gap:10px;justify-content:flex-end}
+.dlg-btns button{min-height:44px;min-width:96px;padding:0 18px;font-size:14px;border-radius:12px}
+.dlg-ok{border-color:#67e8f9;background:linear-gradient(180deg,#67e8f9,#22d3ee);color:#04141a;font-weight:700}
+.dlg-ok.danger{border-color:#fda4af;background:linear-gradient(180deg,#fda4af,#fb7185);color:#2b0610}
+
+/* ---- floating helpers available on every layout ---- */
+#bubble{position:fixed;z-index:450;pointer-events:none;transform:translate(-50%,-100%);padding:8px 14px;border-radius:14px;
+  background:rgba(8,11,18,.96);border:1px solid var(--acc);box-shadow:0 10px 30px -8px #000,0 0 18px rgba(34,211,238,.3);
+  text-align:center;white-space:nowrap}
+#bubble b{display:block;font:600 9.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+#bubble span{font:600 20px var(--mono);color:#fff}
+#pop{position:fixed;z-index:400;width:min(330px,calc(100vw - 16px));padding:12px 14px 14px;border-radius:18px;background:rgba(14,19,30,.99);
+  border:1px solid var(--line2);box-shadow:0 24px 60px -12px #000,0 0 0 1px rgba(255,255,255,.03) inset;color:var(--txt);touch-action:none}
+.pp-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.pp-t{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mc,var(--acc))}
+.pp-v{font:600 20px var(--mono);color:#fff}
+.pp-sub{font-size:10.5px;color:var(--dim);line-height:1.4;margin:2px 0 6px}
+.pp-row{display:flex;gap:8px;margin-top:10px}
+.pp-row button{flex:1;min-height:42px;font-size:13px;border-radius:12px}
+.pp-sec{font:600 9px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
+.pp-cab{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.pp-cab .nm{flex:1;min-width:0;font-size:12px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding:8px 0}
+#pop .pp-cab input.rg{width:104px;flex:none}
+.pp-cab button{min-width:40px;min-height:40px;padding:0}
+.pp-big{display:flex;align-items:center;gap:8px;margin:8px 0}
+.pp-big button{min-width:50px;min-height:50px;font-size:20px;border-radius:14px;padding:0}
+.pp-big input{flex:1;min-width:0;text-align:center;font:700 30px var(--mono);height:56px;cursor:text;border-radius:14px}
+.pp-tap{width:100%;min-height:56px;font:700 15px var(--sans);letter-spacing:.2em;border-radius:14px;margin-top:2px;
+  background:linear-gradient(180deg,rgba(34,211,238,.28),rgba(34,211,238,.1));border-color:rgba(34,211,238,.6)}
+.pp-tap:active{background:rgba(34,211,238,.5)}
+input[type=range].rg{-webkit-appearance:none;appearance:none;width:100%;height:34px;padding:15px 0;box-sizing:border-box;border:0;border-radius:0;
+  background:rgba(255,255,255,.18);background-clip:content-box;cursor:pointer;touch-action:none}
+input.rg::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--mc,var(--acc));
+  border:3px solid #0b0f18;box-shadow:0 0 0 1px var(--mc,var(--acc)),0 0 14px var(--mc,var(--acc))}
+input.rg::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--mc,var(--acc));border:3px solid #0b0f18}
+#audiobar{position:fixed;z-index:480;left:50%;top:calc(var(--sat) + 10px);transform:translateX(-50%);padding:12px 18px;border-radius:999px;
+  background:rgba(251,113,133,.95);color:#1b0308;font:600 13px var(--sans);box-shadow:0 10px 30px -6px #000;cursor:pointer;white-space:nowrap}
+
+/* "armed" patching: first tap picked an output, the next tap picks the target */
+.jack.armed .plug{background:var(--mc);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25),0 0 14px var(--mc);animation:cand .8s ease-in-out infinite}
+.jack.snap .plug,.kn.snap .hit{border-color:#fff!important;background:var(--mc);box-shadow:0 0 0 5px rgba(255,255,255,.3),0 0 18px var(--mc)!important;animation:none!important}
+.kn.snap .hit{border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 16px var(--mc)!important;background:rgba(255,255,255,.12)}
+#patchhint{position:absolute;z-index:46;left:50%;top:10px;transform:translateX(-50%);align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:999px;
+  background:rgba(8,11,18,.96);border:1px solid var(--acc);box-shadow:0 0 20px rgba(34,211,238,.3);font-size:12px;color:#e2e8f0;white-space:nowrap;max-width:94%}
+#patchhint:not(.hide){display:flex}
+#patchhint button{width:34px;height:34px;padding:0;border-radius:50%}
+.reticle{fill:none;stroke:#fff;stroke-width:2;opacity:.9;pointer-events:none}
+
+
+/* desktop toolbar is ~1700 px wide: squeeze it on mid-size windows instead of overflowing off-screen */
+@media (max-width:1720px){
+  html:not(.compact) #bar{gap:9px}
+  html:not(.compact) .logo-t{display:none}
+  html:not(.compact) #bar .lbl:not(#pos){display:none}
+  html:not(.compact) #mvol{width:64px}
+}
+@media (max-width:1480px){
+  html:not(.compact) #bar{gap:6px;padding:0 8px}
+  html:not(.compact) #bar .sep{display:none}
+  html:not(.compact) #bar button{padding:5px 7px}
+}
+
+/* ---------------------------------------------------------------- TOUCH SIZING */
+html.touch .wire-hit{stroke-width:30}
+html.touch .wire-fg{animation:none}                       /* idle animation = battery + jank */
+html.touch .jack:hover .plug{border-color:rgba(255,255,255,.28);box-shadow:inset 0 0 5px rgba(0,0,0,.9)}
+html.touch .jack:hover .plug.conn{border-color:var(--mc);box-shadow:0 0 9px var(--mc)}
+html.touch .jack:hover .jl{color:var(--dim)}
+html.touch .mod{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(17,23,36,.94)}
+html.touch #bar,html.touch #palette,html.touch #insp,html.touch #mastp,html.touch #song{backdrop-filter:none;-webkit-backdrop-filter:none}
+html.touch .ov{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,6,10,.9)}
+html.touch .mhead{padding:8px 9px;gap:8px}
+html.touch .mhead .ttl{font-size:11px}
+html.touch .mhead .mb{width:28px;height:28px;font-size:14px;border-radius:8px}
+html.touch .mhead .mb[data-a=dup],html.touch .mhead .mb[data-a=rnd]{display:none}   /* live in the selection bar instead */
+html.touch .mhead .ttl{letter-spacing:.1em}
+html.touch .plug{width:16px;height:16px}
+/* bigger hit box without moving anything: padding that a negative margin cancels
+   (NOT position:relative + ::before — Chromium then mis-targets touches on the jack) */
+html.touch .jack{--hx:max(8px, calc(22px * var(--iz,1) - 10px));padding:3px var(--hx);margin:-3px calc(-1 * var(--hx))}
+html.touch .iocol{gap:9px}
+html.touch .jack .jl{font-size:9px}
+html.touch .kn .kl{font-size:8.5px}
+html.touch .kn .kv{font-size:9.5px}
+html.touch .tg{font-size:9.5px;padding:8px 7px;min-height:32px}
+html.touch .sel2{font-size:11px;padding:8px 5px;min-height:32px}
+html.touch .pad{height:42px}
+html.touch button.bk{padding:8px 0}
+html.touch .fxgrid button{padding:7px 0}
+html.touch .sg-rh{width:20px}
+html.touch .sg-scene,html.touch .sg-cell,html.touch .sg-chip,html.touch .sg-lc,html.touch .sg-ruler2 .sg-area{touch-action:none}
+html.touch .sg-head .tg,html.touch .sg-insp .tg,html.touch .sg-head .sel2,html.touch .sg-insp .sel2{min-height:38px;font-size:11px;padding:0 11px}
+html.touch .sg-x{min-width:34px;min-height:34px;font-size:13px}
+html.touch .lrow .lacts button{min-width:40px;min-height:40px;font-size:13px}
+html.touch .libgrid button,html.touch .big button{min-height:46px}
+html.touch .xp-chip{padding:10px 12px;font-size:12px}
+html.touch .mp-pill{min-height:46px}
+html.touch .mp-card{min-height:76px}
+html.touch .mp-abb{padding:13px 8px}
+html.touch input[type=range].mp-slider,html.touch #insp input[type=range],html.touch input.sg-zoom{height:34px;padding:15px 0;box-sizing:border-box;background-clip:content-box}
+html.touch .mp-slider::-webkit-slider-thumb,html.touch #insp input[type=range]::-webkit-slider-thumb{width:28px;height:28px;border:3px solid #0b0f18}
+html.touch #mvol{height:34px;padding:15px 0;box-sizing:border-box;background-clip:content-box;width:100%}
+html.touch #mvol::-webkit-slider-thumb{width:28px;height:28px;border:3px solid #0b0f18}
+/* non-interactive canvases must not steal a pan gesture */
+html.touch canvas.viz{touch-action:none}
+/* scrollable containers opt back in to native scrolling */
+.card,#liblist,.sh-body,#mastp{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+
+/* ---- semantic zoom: far out, modules become labelled, tappable blocks ---- */
+html.touch #stage.lod .mod{cursor:pointer;container-type:inline-size}
+html.touch #stage.lod .mod > .mhead,html.touch #stage.lod .mod > .mbody{visibility:hidden}
+html.touch #stage.lod .mod::after{
+  content:attr(data-glyph) "\A" attr(data-name);white-space:pre;text-align:center;position:absolute;inset:0;display:grid;place-content:center;
+  font:700 min(calc(9.5px * var(--iz,1)), 14cqw)/1.3 var(--sans);letter-spacing:.03em;color:#fff;border-radius:inherit;pointer-events:none;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 30%,rgba(10,14,22,.94)),color-mix(in srgb,var(--mc) 12%,rgba(10,14,22,.96)));
+  text-shadow:0 0 calc(8px * var(--iz,1)) var(--mc)}
+html.touch #stage.lod .mod{border-width:calc(1px * var(--iz,1)) }
+html.touch #stage.lod .wire-bg{stroke-width:calc(4.2px * var(--iz,1) * .7)}
+html.touch #stage.lod .wire-fg{stroke-width:calc(1.7px * var(--iz,1) * .7);stroke-dasharray:none}
+
+/* ---------------------------------------------------------------- COMPACT SHELL */
+html.compact #app{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:calc(var(--bar-h) + var(--sat)) minmax(0,1fr) auto auto;
+  grid-template-areas:"bar" "stage" "piano" "dock";
+}
+html.compact #bar{grid-area:bar;height:calc(var(--bar-h) + var(--sat));padding:var(--sat) max(10px,var(--sar)) 0 max(10px,var(--sal));
+  gap:8px;position:relative;background:rgba(10,14,22,.97)}
+html.compact #palette{display:none}
+html.compact #stage{grid-area:stage}
+html.compact #piano{grid-area:piano}
+html.compact #dock{grid-area:dock}
+html.compact #bar > :not(#g-transport):not(#g-history):not(.logo):not(#meter){display:none}
+html.compact .logo{font-size:20px;flex:none;padding:0 2px}
+html.compact .logo-t{display:none}
+html.compact #g-transport{flex:1;min-width:0;gap:6px}
+html.compact #g-transport .lbl:not(#pos){display:none}
+html.compact #pos{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left!important;font-size:10px;letter-spacing:.04em}
+html.compact #bar button{min-width:44px;height:40px;padding:0 10px;font-size:16px;border-radius:12px}
+html.compact #bar #play{min-width:50px}
+html.compact #bpm{width:64px;height:40px;font-size:17px;border-radius:12px;cursor:pointer}
+html.compact #g-history{gap:4px}
+html.compact #meter{position:absolute;left:0;right:0;bottom:0;width:auto;height:3px;border:0;border-radius:0;background:transparent}
+html.compact #insp{display:flex}
+
+/* bottom dock */
+html.compact #dock{display:flex;background:rgba(9,12,19,.98);border-top:1px solid var(--line2);
+  padding:0 var(--sar) var(--sab) var(--sal);z-index:60;position:relative}
+.dk{flex:1;min-width:0;min-height:var(--dock-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  background:none;border:0;border-radius:0;color:var(--dim);padding:0;font-size:10px;letter-spacing:.03em;transition:color .15s}
+.dk .ic{font-size:21px;line-height:1}
+.dk .tx{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk.on{color:var(--acc)}
+.dk.on .ic{filter:drop-shadow(0 0 7px currentColor)}
+.dk:active{background:rgba(255,255,255,.06)}
+.dk[data-dk=master].mastered{color:#fde68a}
+
+
+.dk-play .ic{width:38px;height:38px;margin:-10px 0 -2px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,rgba(34,211,238,.32),rgba(34,211,238,.12));
+  border:1px solid rgba(34,211,238,.65);color:#fff;box-shadow:0 0 16px -2px rgba(34,211,238,.5)}
+.dk-play .ic svg{width:19px;height:19px}
+.dk-play.playing .ic{background:linear-gradient(180deg,rgba(74,222,128,.38),rgba(74,222,128,.14));border-color:#4ade80;box-shadow:0 0 18px -2px rgba(74,222,128,.6)}
+.dk-play.playing,.dk-play{color:var(--txt)}
+html.land .dk-play .ic{width:32px;height:32px;margin:-5px 0 -6px}
+/* floating view controls + selection bar live inside the stage */
+html.compact #stools{display:flex;flex-direction:column;gap:8px;position:absolute;z-index:44;top:10px;right:max(10px,var(--sar))}
+.st{width:44px;height:44px;padding:0;border-radius:14px;font-size:19px;background:rgba(10,14,22,.9);border:1px solid var(--line2);
+  box-shadow:0 8px 20px -8px #000;display:grid;place-items:center}
+.st.on{background:rgba(34,211,238,.28);border-color:var(--acc);color:#fff}
+html.compact #insp{position:absolute;z-index:45;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:640px;bottom:10px;
+  min-height:52px;height:auto;padding:7px 8px;gap:6px 8px;flex-wrap:wrap;align-items:center;border-radius:18px;font-size:12px;color:#cfe0f5;
+  background:rgba(13,18,29,.97);border:1px solid var(--line2);box-shadow:0 14px 34px -10px #000;touch-action:none}
+html.compact #insp.idle{display:none}
+html.compact #insp button{min-height:40px;min-width:40px;padding:0 12px;font-size:13px;border-radius:12px}
+html.compact #insp .sb-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;padding:0 4px;overflow:hidden}
+html.compact #insp .sb-name b{font:600 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.compact #insp .sb-name small{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.compact #insp .sb-ic{font-size:17px;padding:0}
+html.compact #insp .sb-cable{flex:1 1 100%;display:flex;align-items:center;gap:6px;min-width:0;font-size:12px}
+html.compact #insp .sb-cable .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html.compact #insp .sb-row{flex:1 1 100%;display:flex;align-items:center;gap:8px}
+html.compact #insp .sb-row input[type=range]{flex:1 1 0;width:0;min-width:56px}
+html.compact #insp .sb-row .lbl{font-size:9px}
+html.compact #insp .danger{border-color:rgba(251,113,133,.55);color:#fda4af}
+html.compact #toast{bottom:auto;top:calc(var(--bar-h) + var(--sat) + 68px)}
+html.land #toast{top:calc(var(--bar-h) + var(--sat) + 10px)}
+.tmsg{max-width:min(92vw,460px);text-align:center;line-height:1.4}
+html.touch .tmsg{font-size:12.5px;padding:10px 16px;border-radius:12px}
+
+/* on-screen piano */
+html.compact #piano:not(.hide){display:block;background:linear-gradient(180deg,#121825,#0a0d15);border-top:1px solid var(--line2);
+  padding:6px max(8px,var(--sar)) 8px max(8px,var(--sal));z-index:55;position:relative}
+.pn-bar{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.pn-btn{min-width:44px;min-height:36px;padding:0 10px;font-size:12px;border-radius:10px}
+.pn-oct{font:600 13px var(--mono);color:#fff;min-width:32px;text-align:center}
+.pn-fill{flex:1}
+.pn-msgrow{display:flex;align-items:center;gap:8px;margin:-2px 0 6px}
+.pn-msg{flex:1;min-width:0;font-size:11.5px;color:#fde68a;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn-btn .ic-svg{width:16px;height:16px;margin:auto}
+.pn-keys{position:relative;height:var(--pk-h,108px);touch-action:none;user-select:none}
+.pk-w,.pk-b{position:absolute;top:0;pointer-events:none}
+.pk-w{bottom:0;background:linear-gradient(180deg,#eef2fa,#cfd6e6);border-radius:0 0 9px 9px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.5)}
+.pk-b{height:62%;background:linear-gradient(180deg,#2b3344,#07090e);border-radius:0 0 7px 7px;z-index:2;box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 -4px 0 rgba(255,255,255,.08)}
+.pk-w.on{background:linear-gradient(180deg,#a5f3fc,#22d3ee);box-shadow:0 0 16px rgba(34,211,238,.6)}
+.pk-b.on{background:linear-gradient(180deg,#0e7490,#22d3ee)}
+.pk-l{position:absolute;bottom:5px;left:0;right:0;text-align:center;font:600 9px var(--mono);color:#5b6478}
+
+/* bottom sheets (Rack · Add · More) */
+#sheetov{position:fixed;inset:0;z-index:300;background:rgba(3,5,9,.6);opacity:0;transition:opacity .22s}
+#sheetov.show{opacity:1}
+#sheet{position:fixed;z-index:310;left:50%;bottom:0;width:min(100%,600px);max-height:min(88%,760px);max-height:min(88dvh,760px);display:none;flex-direction:column;
+  background:var(--sheet-bg);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -20px 60px -10px #000;
+  transform:translate(-50%,104%);transition:transform .26s cubic-bezier(.2,.9,.25,1);padding-bottom:var(--sab);will-change:transform}
+#sheet.open{display:flex}
+#sheet.show{transform:translate(-50%,0)}
+#sheet.dragging{transition:none}
+#sheetov.open{display:block}
+.sh-grab{flex:none;padding:10px 0 4px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.sh-grab i{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
+.sh-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px 8px 20px;touch-action:none}
+.sh-head h2{font:600 13px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--acc)}
+.sh-x{width:40px;height:40px;padding:0;border-radius:50%;font-size:15px}
+.sh-body{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 16px}
+.sv section{margin-bottom:18px}
+.sv h4{font:600 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:6px 2px 8px}
+.mhost{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mhost button,.mhost select{min-height:46px;padding:0 16px;font-size:14px;border-radius:13px}
+.mhost select{flex:1 1 100%;font-size:16px;padding:0 12px}
+.mhost .bgroup{display:contents}
+.mhost .lbl{font-size:11px;letter-spacing:.14em}
+.mhost #g-patch .lbl{display:none}
+.mhost .install-btn{flex:1 1 100%}
+.mhost .note b{color:#cfe0f5}
+.mhost #bounce{flex:1 1 100%;font-weight:700;letter-spacing:.06em;border-color:#67e8f9;color:#04141a;background:linear-gradient(180deg,#67e8f9,#22d3ee)}
+.mhost #bounce:active{filter:brightness(.9)}
+.mhost #rec{min-width:56px}
+.mhost #rbars{width:64px;height:46px;font-size:16px;cursor:text}
+.mhost #mvol{flex:1 1 100%}
+.mhost .vol-l{flex:1 1 100%;display:flex;justify-content:space-between}
+.mhost .note{flex:1 1 100%;font-size:11.5px;color:var(--dim);line-height:1.5}
+.add-h{font:600 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:14px 2px 8px}
+.add-h:first-child{margin-top:4px}
+.add-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.add-t{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:12px 6px 10px;min-height:92px;border-radius:16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 12%,transparent),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--mc) 35%,transparent);
+  color:#fff;text-align:center}
+.add-t:active{background:color-mix(in srgb,var(--mc) 30%,transparent)}
+.add-t .g{font-size:26px;line-height:1.1;color:var(--mc)}
+.add-t .n{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.add-t .d{font-size:9.5px;line-height:1.25;color:var(--dim);padding:0 2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rk{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 10px 8px 14px;margin-bottom:8px;border-radius:16px;width:100%;text-align:left;
+  background:rgba(255,255,255,.04);border:1px solid var(--line2);border-left:4px solid var(--mc);color:#fff}
+.rk.sel{background:color-mix(in srgb,var(--mc) 18%,transparent);border-color:var(--mc)}
+.rk .g{font-size:22px;color:var(--mc);width:28px;text-align:center;flex:none}
+.rk .nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.rk .nm b{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.rk .nm small{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .go{font-size:18px;color:var(--dim);flex:none}
+.rk-empty{padding:30px 10px;text-align:center;color:var(--dim);font-size:13px;line-height:1.6}
+.rk-tools{display:flex;gap:8px;margin-bottom:12px}
+.rk-tools button{flex:1;min-height:46px;font-size:13px;border-radius:13px}
+
+/* ---- panels that already existed, re-laid-out for compact ---- */
+html.compact .ov{place-items:end center}
+html.compact #splash,html.compact #dlg{place-items:center}
+html.compact .ov .card,html.compact .card.xp,html.compact .card.lib{width:min(100%,640px);max-height:92%;max-height:92dvh;border-radius:22px 22px 0 0;
+  padding:20px 16px calc(18px + var(--sab));border-bottom:0}
+html.compact #splash .card{border-radius:22px;max-height:94dvh;width:min(94vw,560px);padding:22px 18px 18px}
+html.compact #dlg .card{border-radius:20px;width:min(92vw,400px);padding:20px 18px 16px;border-bottom:1px solid var(--line2)}
+html.compact .card h1{font-size:19px;letter-spacing:.24em}
+html.compact .card p{font-size:14px}
+html.compact .card ul{font-size:13.5px;line-height:1.65}
+html.compact #splash .big{flex-direction:column;gap:10px;margin-top:14px}
+html.compact #splash .big button{width:100%;min-height:54px;font-size:14px;text-align:left;padding:0 20px}
+.ov .big button{touch-action:manipulation}
+html.compact .libhead{flex-wrap:wrap}
+html.compact #libsearch{font-size:16px;min-height:44px}
+html.compact .lrow{flex-wrap:wrap;gap:6px 8px}
+html.compact .lrow .lname{flex:1 1 60%;font-size:14px;padding:6px 0}
+html.compact .lrow .lmeta{order:3;flex:1 1 100%;white-space:normal}
+html.compact .lrow .lacts{order:2;flex-wrap:wrap}
+html.compact #liblist{max-height:34vh}
+html.compact .exprow .lbl{width:auto}
+html.compact .xp-sec{gap:8px}
+html.compact .xp-lbl{width:100%}
+html.compact .xp-pills,html.compact .xp-note{padding-left:0}
+html.compact .xp-in{min-height:44px;font-size:16px}
+html.compact .xp-seg button{min-height:46px}
+html.compact .xp-seg .num,html.compact .xp-mini .num,html.compact .num{font-size:16px;min-height:40px}
+html.compact .xp-go{min-height:56px;font-size:14px;letter-spacing:.03em}
+html.compact #libclose,html.compact #exclose,html.compact #helpclose{min-width:44px;min-height:44px}
+html.compact .xp-check{font-size:13px;line-height:1.4;align-items:flex-start}
+html.compact .xp-check input{width:22px;height:22px;flex:none}
+html.compact .xp-stats{grid-template-columns:repeat(2,1fr)}
+html.compact #xpaudio{height:44px}
+.xp-dl{border:0;width:100%;cursor:pointer}
+.xp-dl.alt{margin-top:8px;background:rgba(253,224,71,.16);color:#fde68a;border:1px solid rgba(253,224,71,.5)}
+html.compact .xp-dl{padding:15px;font-size:14px;border-radius:13px}
+html.compact #xpother .xp-chip{padding:11px 12px}
+
+html.compact #mastp{position:fixed;left:0;right:0;top:auto;bottom:calc(var(--dock-h) + var(--sab));width:min(100%,600px);margin:0 auto;overflow-y:auto;
+  max-height:calc(100% - var(--dock-h) - var(--sab) - var(--bar-h) - var(--sat) - 6px);max-height:calc(100dvh - var(--dock-h) - var(--sab) - var(--bar-h) - var(--sat) - 6px);
+  border-radius:22px 22px 0 0;border-bottom:0;padding:4px max(14px,var(--sar)) 16px max(14px,var(--sal));z-index:58;box-shadow:0 -20px 60px -10px #000;
+  background:linear-gradient(180deg,#161d2d,#0a0e16)}
+html.compact #mastp .mp-grab{display:grid;place-items:center;padding:8px 0 2px;touch-action:none;margin:0 -14px}
+html.compact #mastp .mp-grab i{display:block;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
+#mastp .mp-grab{display:none}
+html.compact #mastp .mp-grab{display:grid}
+html.compact #mastp .mp-cv{width:100%!important;height:auto!important}
+html.compact .mp-cards{grid-template-columns:repeat(3,1fr)}
+html.compact .mp-ct{font-size:9.5px}
+html.compact .mp-opts{flex-wrap:wrap}
+html.compact .mp-lbl{width:58px}
+html.compact .mp-hint{font-size:11px}
+html.compact #mastp .tg.mp-on,html.compact #mastp .tg.mp-x{min-height:40px;min-width:44px;font-size:12px}
+html.compact #perf{max-width:calc(100% - 20px)}
+html.compact .sg-title{display:none}
+
+/* song arranger: full-stage, single-row scrolling toolbars */
+#song{--labw:168px}
+.sg-lab{width:var(--labw)}
+.sg-hinttxt{left:calc(var(--labw) + 8px)}
+html.compact #song{top:0;height:auto;border-top:0;z-index:50;--labw:104px}
+html.compact .sg-head,html.compact .sg-insp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;padding-right:8px}
+html.compact .sg-head::-webkit-scrollbar,html.compact .sg-insp::-webkit-scrollbar{display:none}
+html.compact .sg-head>*,html.compact .sg-insp>*{flex:none}
+html.compact .sg-zoom{display:none}
+html.compact .sg-info{display:none}
+html.compact .sg-head>button:last-child{order:-1;position:sticky;left:0;z-index:3;background:#0b0f18;box-shadow:8px 0 8px #0b0f18;min-width:44px}
+#stage.song-open #stools,#stage.song-open #insp,#stage.song-open #patchhint{display:none!important}
+html.compact #song{background:#080b12}
+html.compact .sg-name{font-size:16px;width:120px}
+html.compact .sg-lab{font-size:11px;gap:4px;padding:0 6px}
+html.compact .sg-track{height:40px}
+html.compact .sg-lane{height:44px}
+html.compact .sg-scenes{height:54px}
+html.compact .sg-empty{padding:12px}
+html.compact .sg-empty-t{font-size:18px}
+.sg-scroll2{touch-action:pan-x pan-y}
+
+
+.ic-svg{width:1.25em;height:1.25em;display:block;flex:none}
+html.compact #insp .sb-ic .ic-svg{width:21px;height:21px}
+html.compact:not(.land) #patchhint{top:68px}
+html.compact #stools{flex-direction:row;gap:6px;top:8px;left:50%;right:auto;transform:translateX(-50%);padding:5px;border-radius:18px;
+  background:rgba(9,12,19,.82);border:1px solid var(--line2);opacity:.92}
+html.land #stools{flex-direction:column;left:auto;right:max(8px,var(--sar));transform:none;top:8px}
+.st{width:42px;height:42px;border-radius:13px;background:transparent;border-color:transparent;box-shadow:none}
+.st .ic-svg{width:22px;height:22px}
+.st:active{background:rgba(255,255,255,.12)}
+.dlg-ok .ic-svg,.sh-x .ic-svg{width:18px;height:18px;margin:auto}
+html.compact #insp .sb-name small{display:none}
+html.compact #insp .sb-name b{font-size:12.5px}
+html.compact #insp .sb-ic{min-width:38px;padding:0;display:grid;place-items:center}
+html.compact #insp{gap:4px 6px}
+
+/* ---------------------------------------------------- LANDSCAPE PHONE: RAIL LAYOUT */
+html.compact.land #app{
+  grid-template-columns:auto minmax(0,1fr);
+  grid-template-rows:calc(var(--bar-h) + var(--sat)) minmax(0,1fr) auto;
+  grid-template-areas:"bar bar" "dock stage" "dock piano";
+}
+html.compact.land{--bar-h:46px}
+html.compact.land #dock{flex-direction:column;width:calc(64px + var(--sal));padding:0 0 var(--sab) var(--sal);border-top:0;border-right:1px solid var(--line2);overflow-y:auto}
+html.compact.land .dk{min-height:0;flex:1}
+html.compact.land .dk .ic{font-size:19px}
+html.compact.land #bar button,html.compact.land #bpm{height:36px}
+html.compact.land #toast{left:50%}
+html.compact.land #sheet{left:auto;right:0;top:0;bottom:0;width:min(460px,62vw);max-height:none;border-radius:22px 0 0 22px;border:1px solid var(--line2);border-right:0;
+  padding-bottom:var(--sab);padding-right:var(--sar);transform:translateX(104%)}
+html.compact.land #sheet.show{transform:translateX(0)}
+html.compact.land #mastp{left:auto;right:0;top:calc(var(--bar-h) + var(--sat));bottom:0;width:min(460px,62vw);max-height:none;margin:0;border-radius:22px 0 0 0;border:1px solid var(--line2);padding-right:max(14px,var(--sar))}
+html.compact.land .pn-keys{--pk-h:84px}
+html.compact.land #insp{left:10px;transform:none;width:calc(100% - 74px);max-width:none}
+html.compact.land .ov .card{max-height:96%;max-height:100dvh}
+html.compact.land #splash .big{flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:10px}
+html.compact.land #splash .big button{flex:1 1 44%;min-height:46px}
+html.compact.land #splash .card{padding:14px 18px}
+html.compact.land #splash .card p{margin:4px 0;font-size:13px}
