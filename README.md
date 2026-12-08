@@ -70,6 +70,18 @@ is compressed into the link's `#hash`, so no server is ever involved.
 **Hosting:** run `npm run build`, then publish the generated `www/` directory to any
 static host (GitHub Pages, S3, Netlify, or a USB stick). `npm run serve` previews that exact build.
 
+**Test on a phone over your local network:** connect the phone and computer to the same Wi-Fi,
+run `npm run dev`, then open the printed `mobile` URL (for example
+`http://192.168.1.23:8080`) on the phone. The server listens on all network interfaces by default;
+use `HOST=127.0.0.1 npm run dev` to keep it local-only, or `PORT=9000 npm run dev` to change the
+port. If the phone cannot connect, allow Node/port 8080 through the computer's firewall and make
+sure the Wi-Fi does not use client isolation.
+
+Plain LAN HTTP is sufficient for UI, touch and normal audio testing, but browsers do not treat it
+as a secure context, so service-worker/PWA-install and some AudioWorklet behavior must be tested
+over HTTPS. On Android over USB, `adb reverse tcp:8080 tcp:8080` lets the phone use
+`http://localhost:8080`, which browsers do treat as secure.
+
 **`file://` and `http(s)://` both work.** The AudioWorklets (CRUSH DSP and the
 recorder tap) load from a Blob URL; where that is refused (Chromium on `file://`) they
 fall back to a `data:` URL. Only browsers without AudioWorklet use the

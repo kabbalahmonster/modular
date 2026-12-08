@@ -60,7 +60,10 @@ Edit the relevant file under `src/` (or the DOM shell in `index.html`), run `npm
 `npm run ios` / `android` again), and re-run from the IDE. There is **no** transpile step: what you
 edit is what ships. For quick UI work use a browser with
 device emulation (`http://localhost:8080` via `npm run serve`) or append `?ui=touch` to force the
-phone layout on a desktop window.
+phone layout on a desktop window. For a physical phone on the same Wi-Fi, run `npm run dev` and
+open the `mobile` URL printed by the server. Plain LAN HTTP is fine for touch/layout testing but
+not for service-worker/PWA-install testing; use HTTPS or Android's `adb reverse` route below for
+secure-context features.
 
 **Real device tips**
 
