@@ -35,6 +35,7 @@ scripts/
 android/                   Capacitor 9 / API 37 wrapper and native foreground playback service
 tests/
   structure.test.mjs       asset graph, JS syntax, DOM identity, load order
+  creative-fx.test.mjs     worklet registration, finite DSP, tails, freeze, palette wiring
   core_smoke.py            legacy patches, share links, render, WAV/FLAC/MP3
   mobile_smoke.py          touch/desktop interaction and layout regression suite
   android.test.mjs         native SDK, manifest, bridge and adaptive-resource contract

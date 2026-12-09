@@ -7,7 +7,7 @@
 const PALETTE = [
   ['sound',   ['osc', 'poly', 'drum', 'keys']],
   ['control', ['seq', 'env', 'lfo']],
-  ['fx',      ['filter', 'growl', 'crush', 'smash', 'shift', 'stutter', 'pump', 'echo', 'rev']],
+  ['fx',      ['filter', 'growl', 'crush', 'smash', 'shift', 'stutter', 'pump', 'swarm', 'space', 'resonate', 'glacier', 'echo', 'rev']],
   ['mix',     ['vca', 'mix', 'scope', 'out']]
 ];
 const ORDER = PALETTE.flatMap(g => g[1]);          // every module type, in palette order

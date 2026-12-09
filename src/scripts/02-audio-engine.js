@@ -728,6 +728,130 @@ class StutterProc extends AudioWorkletProcessor {
 }
 registerProcessor('stutter', StutterProc);
 
+/* =====================================================================
+   CREATIVE FX (SWARM · SPACE · RESONATE · GLACIER)
+   Purpose-built, allocation-free processors for the visual FX expansion.
+   ===================================================================== */
+
+class SwarmProc extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [
+    {name:'mode',defaultValue:0,minValue:0,maxValue:3,automationRate:'k-rate'},
+    {name:'rate',defaultValue:.35,minValue:.02,maxValue:12,automationRate:'a-rate'},
+    {name:'depth',defaultValue:.55,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'feedback',defaultValue:.15,minValue:-.92,maxValue:.92,automationRate:'a-rate'},
+    {name:'width',defaultValue:.8,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'mix',defaultValue:.5,minValue:0,maxValue:1,automationRate:'a-rate'}
+  ]; }
+  constructor() {
+    super(); this.N=4096; this.b=[new Float32Array(this.N),new Float32Array(this.N)];
+    this.w=0; this.ph=0; this.ap=Array.from({length:2},()=>new Float32Array(8));
+  }
+  rd(b,p) { const N=this.N; p=(p+N)%N; const i=p|0,f=p-i; return b[i]*(1-f)+b[(i+1)%N]*f; }
+  process(inputs,outputs,p) {
+    const I=inputs[0],O=outputs[0]; if(!O||!O.length)return true;
+    if(!I||!I.length){for(const o of O)o.fill(0);return true;}
+    const n=O[0].length,sr=sampleRate,g=(a,i)=>a.length>1?a[i]:a[0],mode=Math.round(p.mode[0]);
+    for(let i=0;i<n;i++){
+      const rate=g(p.rate,i),dep=g(p.depth,i),fb=g(p.feedback,i),wid=g(p.width,i),mix=g(p.mix,i);
+      this.ph+=(2*Math.PI*rate)/sr; if(this.ph>Math.PI*2)this.ph-=Math.PI*2;
+      for(let c=0;c<O.length;c++){
+        const x=I[Math.min(c,I.length-1)][i],phase=this.ph+(c?Math.PI*wid:0),buf=this.b[c],w=this.w;
+        let wet;
+        if(mode===3){
+          let y=x+this.ap[c][7]*fb;
+          const fc=180+Math.pow(.5+.5*Math.sin(phase),2)*(6500*dep+200),t=Math.tan(Math.PI*Math.min(fc,sr*.42)/sr),a=(1-t)/(1+t);
+          for(let s=0;s<4;s++){const z=this.ap[c][s],v=-a*y+z;this.ap[c][s]=y+a*v;y=v;}
+          this.ap[c][7]=y; wet=y;
+        }else{
+          const base=mode===2?(.0007+.0022*dep):mode===1?(.009+.009*dep):(.014+.004*dep);
+          const sweep=mode===2?.0021*dep:.0045*dep;
+          const d=(base+sweep*Math.sin(phase))*sr;
+          const d2=(base*1.37+sweep*.72*Math.sin(phase+2.094))*sr;
+          wet=this.rd(buf,w-d);
+          if(mode===0)wet=(wet+this.rd(buf,w-d2))*.5;
+          buf[w]=ftanh(x+wet*fb);
+        }
+        const dry=Math.cos(mix*Math.PI*.5),wk=Math.sin(mix*Math.PI*.5);
+        O[c][i]=x*dry+wet*wk*.8;
+      }
+      this.w=(this.w+1)%this.N;
+    }
+    return true;
+  }
+}
+registerProcessor('swarm',SwarmProc);
+
+class SpaceProc extends AudioWorkletProcessor {
+  static get parameterDescriptors(){return[
+    {name:'size',defaultValue:.65,minValue:.15,maxValue:1,automationRate:'k-rate'},
+    {name:'decay',defaultValue:5,minValue:.25,maxValue:30,automationRate:'k-rate'},
+    {name:'damp',defaultValue:.45,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'diffuse',defaultValue:.75,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'motion',defaultValue:.2,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'width',defaultValue:1,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'freeze',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'mix',defaultValue:.35,minValue:0,maxValue:1,automationRate:'a-rate'}
+  ];}
+  constructor(){super();this.N=8192;this.b=Array.from({length:8},()=>new Float32Array(this.N));this.w=new Int32Array(8);this.lp=new Float32Array(8);this.v=new Float32Array(8);this.h=new Float32Array(8);this.ds=new Float32Array(8);this.fb=new Float32Array(8);this.ph=0;this.base=[1493,1601,1747,1867,1999,2131,2281,2423];}
+  rd(k,d){const N=this.N,b=this.b[k],p=(this.w[k]-d+N)%N,i=p|0,f=p-i;return b[i]*(1-f)+b[(i+1)%N]*f;}
+  process(inputs,outputs,p){
+    const I=inputs[0],O=outputs[0];if(!O||!O.length)return true;const n=O[0].length,g=(a,i)=>a.length>1?a[i]:a[0];
+    const size=.42+p.size[0]*1.25,dec=p.decay[0],damp=p.damp[0],dif=p.diffuse[0],mot=p.motion[0],width=p.width[0],fr=p.freeze[0]>.5;
+    this.ph+=.13*n/sampleRate;
+    for(let k=0;k<8;k++){this.ds[k]=this.base[k]*size+Math.sin(this.ph*(k+1)+k)*mot*9;const sec=this.base[k]*size/sampleRate;this.fb[k]=fr?.9996:Math.min(.998,Math.pow(.001,sec/dec));}
+    for(let i=0;i<n;i++){
+      const xl=I&&I[0]?I[0][i]:0,xr=I&&I.length>1?I[1][i]:xl,v=this.v,h=this.h;
+      for(let k=0;k<8;k++){v[k]=this.rd(k,this.ds[k]);this.lp[k]+=(v[k]-this.lp[k])*(.55-damp*.48);}
+      let a0=v[0]+v[1],a1=v[0]-v[1],a2=v[2]+v[3],a3=v[2]-v[3],a4=v[4]+v[5],a5=v[4]-v[5],a6=v[6]+v[7],a7=v[6]-v[7];
+      h[0]=a0+a2;h[1]=a1+a3;h[2]=a0-a2;h[3]=a1-a3;h[4]=a4+a6;h[5]=a5+a7;h[6]=a4-a6;h[7]=a5-a7;
+      a0=h[0]+h[4];a1=h[1]+h[5];a2=h[2]+h[6];a3=h[3]+h[7];a4=h[0]-h[4];a5=h[1]-h[5];a6=h[2]-h[6];a7=h[3]-h[7];h[0]=a0;h[1]=a1;h[2]=a2;h[3]=a3;h[4]=a4;h[5]=a5;h[6]=a6;h[7]=a7;
+      const input=fr?0:(xl+xr)*.18,side=fr?0:(xl-xr)*.12;
+      for(let k=0;k<8;k++){const fb=this.fb[k],mixed=v[k]*(1-dif)+h[k]*.353553*dif;this.b[k][this.w[k]]=ftanh(input+(k&1?side:-side)+this.lp[k]*fb*.35+mixed*fb*.65);this.w[k]=(this.w[k]+1)%this.N;}
+      let wl=(v[0]-v[2]+v[4]-v[6])*.38,wr=(v[1]-v[3]+v[5]-v[7])*.38,mid=(wl+wr)*.5,sd=(wl-wr)*.5*width;wl=mid+sd;wr=mid-sd;
+      const mix=g(p.mix,i),dry=Math.cos(mix*Math.PI*.5),wet=Math.sin(mix*Math.PI*.5);O[0][i]=xl*dry+wl*wet;if(O.length>1)O[1][i]=xr*dry+wr*wet;
+    }return true;
+  }
+}
+registerProcessor('space',SpaceProc);
+
+class ResonateProc extends AudioWorkletProcessor {
+  static get parameterDescriptors(){return[
+    {name:'pitch',defaultValue:48,minValue:12,maxValue:108,automationRate:'a-rate'},
+    {name:'mode',defaultValue:0,minValue:0,maxValue:3,automationRate:'k-rate'},
+    {name:'decay',defaultValue:2.5,minValue:.03,maxValue:12,automationRate:'a-rate'},
+    {name:'damp',defaultValue:.35,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'spread',defaultValue:.35,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'feedback',defaultValue:.8,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'stereo',defaultValue:.7,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'mix',defaultValue:.55,minValue:0,maxValue:1,automationRate:'a-rate'}
+  ];}
+  constructor(){super();this.N=8192;this.b=Array.from({length:8},()=>new Float32Array(this.N));this.w=new Int32Array(8);this.lp=new Float32Array(8);this.pd=new Float32Array(8);this.gn=new Float32Array(8);this.chords=[[0,7,12,19,24,31,36,43],[0,3,7,10,12,15,19,24],[0,4,7,11,12,16,19,24],[0,1.31,6.83,10.17,14.61,19.07,24.49,31.2]];}
+  rd(k,d){const p=(this.w[k]-d+this.N)%this.N,i=p|0,f=p-i,b=this.b[k];return b[i]*(1-f)+b[(i+1)%this.N]*f;}
+  process(inputs,outputs,p){const I=inputs[0],O=outputs[0];if(!O||!O.length)return true;const n=O[0].length,g=(a,i)=>a.length>1?a[i]:a[0],mode=Math.round(p.mode[0]),constant=p.pitch.length===1&&p.decay.length===1&&p.spread.length===1&&p.feedback.length===1;
+    if(constant)for(let k=0;k<8;k++){const semi=this.chords[mode][k]*p.spread[0],pd=sampleRate/(440*Math.pow(2,(p.pitch[0]+semi-69)/12));this.pd[k]=Math.max(2,Math.min(this.N-2,pd));this.gn[k]=Math.min(.9995,Math.pow(.001,(pd/sampleRate)/p.decay[0]))*p.feedback[0];}
+    for(let i=0;i<n;i++){const xl=I&&I[0]?I[0][i]:0,xr=I&&I.length>1?I[1][i]:xl,pitch=g(p.pitch,i),dec=g(p.decay,i),damp=g(p.damp,i),spr=g(p.spread,i),fbk=g(p.feedback,i),st=g(p.stereo,i);let wl=0,wr=0;
+      for(let k=0;k<8;k++){const raw=constant?this.pd[k]:sampleRate/(440*Math.pow(2,(pitch+this.chords[mode][k]*spr-69)/12)),pd=constant?raw:Math.max(2,Math.min(this.N-2,raw)),y=this.rd(k,pd);this.lp[k]+=(y-this.lp[k])*(.62-damp*.57);const gain=constant?this.gn[k]:Math.min(.9995,Math.pow(.001,(pd/sampleRate)/dec))*fbk;const inj=((k&1)?xr:xl)*.22;this.b[k][this.w[k]]=ftanh(inj+this.lp[k]*gain);this.w[k]=(this.w[k]+1)%this.N;const pan=(k/7*2-1)*st,gl=Math.sqrt((1-pan)*.5),gr=Math.sqrt((1+pan)*.5);wl+=y*gl;wr+=y*gr;}
+      wl*=.22;wr*=.22;const mix=g(p.mix,i),dry=Math.cos(mix*Math.PI*.5),wet=Math.sin(mix*Math.PI*.5);O[0][i]=xl*dry+wl*wet;if(O.length>1)O[1][i]=xr*dry+wr*wet;
+    }return true;}
+}
+registerProcessor('resonate',ResonateProc);
+
+class GlacierProc extends AudioWorkletProcessor {
+  static get parameterDescriptors(){return[
+    {name:'freeze',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'smear',defaultValue:.25,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'shift',defaultValue:0,minValue:-24,maxValue:24,automationRate:'a-rate'},
+    {name:'drift',defaultValue:.15,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'tilt',defaultValue:0,minValue:-1,maxValue:1,automationRate:'a-rate'},
+    {name:'mix',defaultValue:.65,minValue:0,maxValue:1,automationRate:'a-rate'}
+  ];}
+  constructor(){super();this.N=256;this.H=128;this.iw=0;this.op=0;this.hc=0;this.input=[new Float32Array(this.N),new Float32Array(this.N)];this.ola=[new Float32Array(this.N*2),new Float32Array(this.N*2)];this.dry=[new Float32Array(this.N),new Float32Array(this.N)];this.mag=[new Float32Array(this.N/2+1),new Float32Array(this.N/2+1)];this.phase=[new Float32Array(this.N/2+1),new Float32Array(this.N/2+1)];this.re=[new Float32Array(this.N),new Float32Array(this.N)];this.im=[new Float32Array(this.N),new Float32Array(this.N)];this.win=new Float32Array(this.N);this.wc=[];this.ws=[];for(let i=0;i<this.N;i++)this.win[i]=Math.sin(Math.PI*(i+.5)/this.N);for(let len=2;len<=this.N;len<<=1){const c=new Float32Array(len/2),s=new Float32Array(len/2);for(let j=0;j<len/2;j++){c[j]=Math.cos(2*Math.PI*j/len);s[j]=Math.sin(2*Math.PI*j/len);}this.wc.push(c);this.ws.push(s);}this.was=false;}
+  fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}let st=0;for(let len=2;len<=n;len<<=1,st++){const C=this.wc[st],S=this.ws[st],sg=inv?1:-1;for(let i=0;i<n;i+=len)for(let j=0;j<len/2;j++){const c=C[j],s=S[j]*sg,u=re[i+j],v=im[i+j],x=re[i+j+len/2]*c-im[i+j+len/2]*s,y=re[i+j+len/2]*s+im[i+j+len/2]*c;re[i+j]=u+x;im[i+j]=v+y;re[i+j+len/2]=u-x;im[i+j+len/2]=v-y;}}if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}}
+  frame(c,p){const N=this.N,re=this.re[c],im=this.im[c],inp=this.input[c],mag=this.mag[c],ph=this.phase[c],frozen=p.freeze[0]>.5,sm=p.smear[0],ratio=Math.pow(2,p.shift[0]/12),dr=p.drift[0],tilt=p.tilt[0];for(let j=0;j<N;j++){re[j]=inp[(this.iw+j)%N]*this.win[j];im[j]=0;}this.fft(re,im,false);if(!frozen||!this.was){for(let k=0;k<=N/2;k++){mag[k]=Math.hypot(re[k],im[k]);ph[k]=Math.atan2(im[k],re[k]);}}for(let k=0;k<=N/2;k++)ph[k]+=2*Math.PI*k*this.H/N+dr*.025*(c?1:-1);for(let k=0;k<=N/2;k++){const src=Math.min(N/2,Math.max(0,Math.round(k/ratio))),r=Math.max(1,Math.round(sm*10)),lo=Math.max(0,src-r),hi=Math.min(N/2,src+r);let m=0;for(let q=lo;q<=hi;q++)m+=mag[q];m/=(hi-lo+1);m*=Math.pow((k+1)/(N/4),tilt*.7);re[k]=m*Math.cos(ph[src]);im[k]=m*Math.sin(ph[src]);}for(let k=1;k<N/2;k++){re[N-k]=re[k];im[N-k]=-im[k];}this.fft(re,im,true);const out=this.ola[c],L=out.length;for(let j=0;j<N;j++){const at=(this.op+j)%L;out[at]+=re[j]*this.win[j];}}
+  process(inputs,outputs,p){const I=inputs[0],O=outputs[0];if(!O||!O.length)return true;const n=O[0].length,g=(a,i)=>a.length>1?a[i]:a[0];for(let i=0;i<n;i++){for(let c=0;c<O.length;c++){const x=I&&I.length?I[Math.min(c,I.length-1)][i]:0;this.input[c][this.iw]=x;const wet=this.ola[c][this.op];this.ola[c][this.op]=0;const dry=this.dry[c][this.iw];this.dry[c][this.iw]=x;const mix=g(p.mix,i);O[c][i]=dry*Math.cos(mix*Math.PI*.5)+wet*Math.sin(mix*Math.PI*.5);}this.iw=(this.iw+1)%this.N;this.op=(this.op+1)%(this.N*2);if(++this.hc>=this.H){this.hc=0;this.frame(0,p);this.frame(1,p);this.was=p.freeze[0]>.5;}}return true;}
+}
+registerProcessor('glacier',GlacierProc);
+
 /* ---------------------------------------------------------------------
    MASTER LIMITER — streaming true-peak lookahead limiter + loudness meters
    Same design as the offline limitTruePeak(): 4× oversampled peak detect →

@@ -218,7 +218,7 @@ description.
 |---|---|
 | **sound** | OSC, POLY, DRUM, KEYS |
 | **control** | SEQ, ENV, LFO |
-| **fx** | FILTER, GROWL, CRUSH, SMASH, SHIFT, STUTTER, PUMP, ECHO, REVERB |
+| **fx** | FILTER, GROWL, CRUSH, SMASH, SHIFT, STUTTER, PUMP, SWARM, SPACE, RESONATE, GLACIER, ECHO, REVERB |
 | **mix** | VCA, MIXER, SCOPE, OUT |
 
 ### Module header buttons
@@ -826,6 +826,48 @@ Drawing:
 
 ---
 
+### 5.17 Creative FX: motion, space, resonance and spectral capture
+
+Four stereo AudioWorklet effects extend the rack beyond the FX LAB's aggressive
+bass-processing palette. Every continuous control is cable-modulatable, every effect
+has a constant-power dry/wet mix, and a missing AudioWorklet produces an explicit
+clean bypass rather than broken audio.
+
+#### SWARM (`swarm`)
+
+A single modulation module with **dimension**, **chorus**, **flanger** and **phaser**
+modes. Rate, Depth, bipolar Feedback, stereo Width and Mix are audio-rate parameters.
+Its display uses five live stereo motion trails, so speed, depth and input dynamics
+remain readable even on a phone.
+
+#### SPACE (`space`)
+
+An eight-line feedback-delay-network reverb. Size, Decay, damping, diffusion, delay
+line motion, stereo width and Mix change smoothly without rebuilding an impulse
+response. **Freeze** closes the input and raises the recirculation to a bounded
+infinite tail; use the toggle, the large capture pad, or a trigger cable. The
+constellation display expands with Size, rotates with Motion and glows with live tail
+energy.
+
+#### RESONATE (`resonate`)
+
+Eight fractional comb resonators tuned from the **Tune** knob. Pitch CV tracks at the
+project convention of 1.0 = 48 semitones. Voicings are **fifths**, **minor**,
+**major**, and intentionally inharmonic **metal**; Spread moves continuously from a
+unison body to the selected voicing. Decay, damping, feedback, stereo spread and Mix
+shape the bank. Eight animated strings show the bank's live spectral energy.
+
+#### GLACIER (`glacier`)
+
+A 256-sample, 50%-overlapped short-time Fourier processor. **Freeze** captures the live
+spectrum; Smear averages neighbouring bins, Shift remaps it by ±24 semitones, Drift
+moves phase, and Tilt weights lows or highs. The dry path is delayed to align with
+the spectral path. Freeze is playable from a toggle, a large touch pad, or a trigger
+cable. Its ice-field visual holds the captured spectrum instead of pretending frozen
+audio is still live.
+
+---
+
 ## 6. The sequencer in depth
 
 ### Step model
@@ -1214,7 +1256,7 @@ The JavaScript subsystems are:
 | 8 | Inspector bar | `showInsp` |
 | 9 | Stage navigation, clipboard, duplicate | pan, marquee, zoom, fit, copy/cut/paste, duplicate |
 | 10 | Scheduler | `readTaps`, `pumpControl`, `pumpSched`; 10.1 live scheduler: Worker clock, adaptive look-ahead, late accounting |
-| 11 | Module definitions | `DEFS.osc … DEFS.keys`; 11.4b FX LAB (`fxNode`, `fxKnob`, `FXV`, `DEFS.smash/growl/shift/stutter/pump`) |
+| 11 | Module definitions | `DEFS.osc … DEFS.keys`; 11.4b FX LAB (`fxNode`, `fxKnob`, `FXV`, `DEFS.smash/growl/shift/stutter/pump`); 11.4c Creative FX (`DEFS.swarm/space/resonate/glacier`) |
 | 12 | Palette | grouped buttons from `PALETTE` (`ORDER` = flat list) |
 | 13 | Render loop | rAF: control-rate mods, visible-module drawing, cables, meter, song panel |
 | 14 | Presets & serialisation | fragments, schema/migrations, import/export, built-in racks |
@@ -1247,7 +1289,7 @@ directly. The engine exposes:
 * `noise {white, pink}`, `waves` (PeriodicWaves), `hasWorklet`
 * `transport`
 * `init({workletSrc})`: async; creates the noise buffers and wavetables, and registers
-  the worklets (`crusher`, `rec-tap`, the FX LAB processors and `master-limiter`) from a
+  the worklets (`crusher`, `rec-tap`, the FX LAB and Creative FX processors, and `master-limiter`) from a
   Blob URL, falling back to a `data:` URL; then `master.upgrade()` inserts the worklet
   stages (density, limiter) into the mastering chain.
 
@@ -1411,7 +1453,7 @@ Line numbers are approximate (they refer to the current `index.html`).
 | `initTables(ac, table)` | Define the `organ`, `glass`, `vocal` and `digi` wavetables. |
 | `setPlay(p)` | Legacy play/stop wrapper (unused). |
 | `clock` | Legacy facade: `clock.bpm` get/set, `clock.playing`. |
-| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), the FX LAB processors `smash`, `growl`, `shifter`, `stutter` plus the shared `ftanh()` fast saturator, and `master-limiter` (§ 16). |
+| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), FX LAB processors `smash`, `growl`, `shifter`, `stutter`, Creative FX processors `swarm`, `space`, `resonate`, `glacier`, the shared `ftanh()` saturator, and `master-limiter` (§ 16). |
 
 ### § 3 Music & transport
 
@@ -1499,8 +1541,9 @@ Line numbers are approximate (they refer to the current `index.html`).
 
 `DEFS.osc`, `DEFS.poly`, `DEFS.drum`, `DEFS.filter`, `DEFS.crush`, `DEFS.echo`,
 `DEFS.rev`, `DEFS.env`, `DEFS.lfo`, `DEFS.seq`, `DEFS.vca`, `DEFS.mix`, `DEFS.scope`,
-`DEFS.out`, `DEFS.keys`, and FX LAB's `DEFS.smash`, `DEFS.growl`, `DEFS.shift`,
-`DEFS.stutter` and `DEFS.pump`; see § 5.
+`DEFS.out`, `DEFS.keys`, FX LAB's `DEFS.smash`, `DEFS.growl`, `DEFS.shift`,
+`DEFS.stutter` and `DEFS.pump`, and Creative FX's `DEFS.swarm`, `DEFS.space`,
+`DEFS.resonate`, and `DEFS.glacier`; see § 5.
 
 FX LAB helpers:
 

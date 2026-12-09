@@ -6,7 +6,7 @@
     "scripts": {
       "build": "node scripts/build.mjs",
       "check": "node tests/structure.test.mjs",
-      "test": "npm run check && npm run build && node tests/build.test.mjs && node tests/android.test.mjs",
+      "test": "npm run check && node tests/creative-fx.test.mjs && npm run build && node tests/build.test.mjs && node tests/android.test.mjs",
       "dev": "npm run build && npm run serve",
       "serve": "node scripts/serve.mjs",
       "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#06080d' --iconBackgroundColorDark '#06080d' --splashBackgroundColor '#06080d' --splashBackgroundColorDark '#06080d' && node scripts/native-setup.mjs",
