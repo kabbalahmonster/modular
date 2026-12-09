@@ -4,6 +4,7 @@
  *   iOS      Info.plist  → UIBackgroundModes: audio   (keeps sound playing when the app is backgrounded / screen locks)
  *                        → ITSAppUsesNonExemptEncryption = false (skips the export-compliance question)
  *   Android  AndroidManifest.xml → windowSoftInputMode=adjustResize, hardwareAccelerated
+ *            adaptive icons     → themed monochrome layer (asset generation does not emit one)
  *
  * Safe to run repeatedly; silently skips a platform that has not been added yet. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -42,4 +43,14 @@ if (existsSync(manifest)) {
   }
   if (changed) writeFileSync(manifest, x);
   else note('Android: manifest already configured');
+}
+
+for (const name of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+  const icon = join(root, 'android/app/src/main/res/mipmap-anydpi-v26', name);
+  if (!existsSync(icon)) continue;
+  let x = readFileSync(icon, 'utf8');
+  if (x.includes('<monochrome ')) continue;
+  x = x.replace('</adaptive-icon>', '    <monochrome android:drawable="@drawable/ic_stat_modular" />\n</adaptive-icon>');
+  writeFileSync(icon, x);
+  note('Android: added themed layer to ' + name);
 }

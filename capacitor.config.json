@@ -30,10 +30,9 @@
         "splashImmersive": true
       },
       "StatusBar": {
-        "style": "DARK",
+        "style": "LIGHT",
         "overlaysWebView": true,
         "backgroundColor": "#06080d"
       }
     }
   }
-  

@@ -16,8 +16,9 @@ is compressed into the link's `#hash`, so no server is ever involved.
 
 > **New — mobile:** the whole app works on phones and tablets (portrait and landscape): semantic-zoom
 > canvas with *double-tap to zoom into a module*, drag- **or tap-to-patch** cables with snapping, a knob editor
-> with per-cable depth sliders, a multi-touch piano, safe-area aware layout, share-sheet export, PWA manifest +
-> service worker, and a Capacitor project skeleton. See [§ 18](#18-mobile-tablet--native-app).
+> with per-cable depth sliders, searchable/favoritable module Add sheet, a selected-module connection browser,
+> a multi-touch piano, safe-area aware layout, share-sheet export, revisioned offline PWA cache, and a committed
+> Capacitor 9 / Android API 37 project. See [§ 18](#18-mobile-tablet--native-app).
 >
 > **Status note:** a code review found 4 critical, 4 high, 10 medium and 12 low
 > issues. All 30 are fixed in this revision and were re-verified in headless
@@ -1800,16 +1801,18 @@ The app was made fully usable on phones and tablets without changing the desktop
 [§ 18](#18-mobile-tablet--native-app); the wrapper in [NATIVE.md](NATIVE.md).
 
 * **Layout:** `touch` / `compact` / `land` modes; slim transport bar, bottom dock (Rack · Add · Keys · Play · Song · Master ·
-  More), bottom sheets, floating selection bar, safe-area insets, landscape rail, tablet sizes, a 320 px floor.
+  More), bottom sheets, floating selection bar, safe-area insets, visual-keyboard viewport tracking, landscape rail,
+  tablet sizes, and verified 320 / 360 / 430 px phone widths.
 * **Canvas:** one pointer-event state machine for mouse / touch / pen — pan with glide, pinch zoom, tap select, double-tap to
   focus a module, long-press to move, semantic zoom (LOD) for far-out views, animated fit / focus, ‹ › module stepping.
 * **Patching:** drag with a lifted, snapping cable tip + edge auto-pan, **tap-to-patch**, dead-zone so taps never unplug,
-  connected-jack popover, cable depth slider in the selection bar.
+  connected-jack popover, cable depth slider in the selection bar, and a per-module connection browser for dense racks.
+* **Discovery:** searchable categorized Add sheet with persistent favorites and recently used modules.
 * **Controls:** finger-sized hit areas that scale with zoom, knob value bubble, knob popover (slider, reset, per-cable depth),
   sideways-swipe hand-off to panning, tempo popover with tap tempo, drag-paint sequencer steps, multi-touch KEYS + on-screen piano.
 * **Files / dialogs:** share-sheet saving (no blocked auto-downloads), in-app confirm / prompt, export result card scrolls into view.
-* **Platform:** iOS audio session (silent switch, interruptions), wake lock, Media Session, Android back button, haptics, PWA
-  manifest + service worker + icons, Capacitor config / scripts / assets.
+* **Platform:** iOS audio session (silent switch, interruptions), wake lock, Media Session, Android back button, haptics,
+  revisioned PWA cache, Capacitor 9 / Android API 37 project, adaptive assets, and Android foreground playback service.
 * **Desktop improvements along the way:** toolbar no longer overflows below ~1700 px; the arrange-on-load `deoverlap` only
   runs on touch; drag-painting sequencer steps now follows the first step touched (paint *or* erase).
 * **Fixed:** module move / drag handlers no longer leave listeners behind on `pointercancel`; `#app` is `position:fixed`
@@ -2388,7 +2391,7 @@ The KEYS module's own mini keyboard is multi-touch too.
 | CSS SECTION 11 | all touch / compact / landscape styling, sheets, dock, piano, popovers, LOD |
 | Script 1.5 | `UIM` (`touch` / `compact` / `land`), `uimApply()` on resize & rotation |
 | 1.6 | `uiDialog`, `uiConfirm`, `uiPrompt`, `icon()` (inline SVG icons) |
-| 1.7 | **`NATIVE`** — Capacitor bridge: `saveFile`, `share`, `haptic`, `onAppState`, `onUrlOpen`, `shareBase` |
+| 1.7 | **`NATIVE`** — Capacitor bridge: save/share, haptics, lifecycle, URL open, Android background playback |
 | 4 | `knobEl`: dead-zone, 200 px sweep, bubble, tap → popover, armed-cable drop, sideways → pan |
 | 5 | `applyView` (LOD), `deoverlap` / `settleRack` (touch-sized modules are taller than the desktop presets assume) |
 | 7 | `startCable` (drag + snap + lift + edge auto-pan), `patchArm` (tap-to-patch), `cableTargets` |
@@ -2416,8 +2419,9 @@ back on desktop), so every feature has exactly one implementation.
 
 ### 18.8 Native app
 
-See **[NATIVE.md](NATIVE.md)** for the Capacitor project (iOS + Android): `npm install`, `npm run add:ios|android`,
-`npm run assets`, `npm run ios|android`, release checklist and platform limits. The web app needs no changes to run inside
+See **[NATIVE.md](NATIVE.md)** for the Capacitor project: Android is committed; iOS is generated on macOS with
+`npm run add:ios`. Use `npm run assets`, `npm run ios|android`, or `npm run build:android`; the guide includes the
+release checklist and platform limits. The web app needs no changes to run inside
 the wrapper; `NATIVE` uses the Share / Filesystem / Haptics / App plugins when present and web APIs otherwise.
 
 As a **PWA** (no store): host `index.html`, `manifest.webmanifest`, `sw.js` and `icons/` on HTTPS (e.g. `npm run build`
@@ -2433,6 +2437,7 @@ then upload `www/`); browsers offer *Install app* / *Add to Home Screen*, and th
   screen, and iPad split view.
 * `tests/mobile_smoke.py` automates the list below (exit code 0 = pass; pass a URL to test a served build).
 * Things verified in emulation: pinch zoom, glide, long-press move, header drag + undo, knob drag / popover / double-tap
-  reset / sideways pan hand-off, drag-patch with snap, tap-to-patch, connected-jack popover, sheets, piano chords and
-  glissando, sequencer paint, multi-select marquee, all 20 module types add / focus / popover without errors,
+  reset / sideways pan hand-off, drag-patch with snap, tap-to-patch, connection browser, Add search/favorites,
+  320–430 px layout matrix, connected-jack popover, sheets, piano chords and glissando, sequencer paint,
+  multi-select marquee, all 20 module types add / focus / popover without errors,
   export → save/share on a simulated iPhone, Capacitor bridge with a mocked `Capacitor` object.

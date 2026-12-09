@@ -1,6 +1,5 @@
 node_modules/
 www/
-# generated native projects: commit them if you customise them, otherwise regenerate with `npm run add:ios` / `add:android`
+# iOS remains generated until it receives project-specific native customisation.
 ios/
-android/
 .DS_Store

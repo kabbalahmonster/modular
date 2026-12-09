@@ -43,6 +43,7 @@ function showInspCompact(el) {
               h('div', 'sb-name', `<b style="color:${m.def.color}">${esc(ttl(m))}</b><small>${esc(m.def.desc || '')}</small>`),
               btn('next', 'next module', () => stepModule(1)),
               btn('focus', 'zoom to this module', () => focusModule(m)),
+              btn('↔', 'browse module connections', () => sheet.openConnections(m)),
               btn('dup', 'duplicate', () => duplicateModules([m])),
               btn('dice', 'randomise all knobs', () => m.head.querySelector('[data-a=rnd]').click()),
               btn('trash', 'delete module', () => removeModules([m]), 'sb-ic danger'));

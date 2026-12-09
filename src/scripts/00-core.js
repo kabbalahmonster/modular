@@ -224,6 +224,10 @@ const NATIVE = (() => {
     onUrlOpen(fn) {
       const A = plug('App');
       if (A && A.addListener) quiet(A.addListener('appUrlOpen', e => fn(e.url)));
+    },
+    backgroundAudio(on) {
+      const B = platform === 'android' && plug('BackgroundAudio');
+      if (B) quiet(on ? B.start() : B.stop());
     }
   };
   return api;

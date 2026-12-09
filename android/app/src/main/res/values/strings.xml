@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MODULAR</string>
+    <string name="title_activity_main">MODULAR</string>
+    <string name="package_name">app.modular.synth</string>
+    <string name="custom_url_scheme">app.modular.synth</string>
+</resources>

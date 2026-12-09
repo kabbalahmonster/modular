@@ -12,7 +12,8 @@ must continue to work when opened directly with `file://`. `src/scripts/24-mobil
 bootstrap boundary and starts the render loop only after every subsystem has initialized.
 
 The build copies this graph into `www/`, injects `modular.config.json`, and expands the service worker's
-pre-cache manifest. It fails if configuration is invalid or an HTML asset reference is missing.
+pre-cache manifest. The build hashes the complete shell into the cache revision so deployments cannot mix
+old JavaScript with new CSS. It fails if configuration is invalid or an HTML asset reference is missing.
 
 ## Source map
 
@@ -31,10 +32,12 @@ src/
 scripts/
   build.mjs                deterministic validated build
   serve.mjs                local server for the built output
+android/                   Capacitor 9 / API 37 wrapper and native foreground playback service
 tests/
   structure.test.mjs       asset graph, JS syntax, DOM identity, load order
   core_smoke.py            legacy patches, share links, render, WAV/FLAC/MP3
   mobile_smoke.py          touch/desktop interaction and layout regression suite
+  android.test.mjs         native SDK, manifest, bridge and adaptive-resource contract
   fixtures/                committed compatibility inputs
 www/                       generated output (ignored)
 ```

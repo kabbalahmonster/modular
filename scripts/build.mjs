@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Build the dependency-free web/native bundle into www/. */
-import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +11,15 @@ const sourceIndex = join(root, 'index.html');
 
 const exists = path => stat(path).then(() => true, () => false);
 const slash = path => path.split('\\').join('/');
+async function filesUnder(dir, base = dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await filesUnder(path, base));
+    else if (entry.isFile()) out.push(slash(relative(base, path)));
+  }
+  return out;
+}
 
 function localAssets(html) {
   const found = new Set();
@@ -45,11 +55,24 @@ for (const name of ['manifest.webmanifest', 'src', 'icons']) {
   if (await exists(from)) await cp(from, join(out, name), { recursive: true });
 }
 
-const shell = ['./', './index.html', ...assets.map(path => './' + slash(path))];
+const bundled = ['index.html', 'manifest.webmanifest'];
+for (const name of ['src', 'icons']) {
+  const dir = join(out, name);
+  if (await exists(dir)) bundled.push(...(await filesUnder(dir, out)));
+}
+const uniqueBundled = [...new Set(bundled)].sort();
+const hash = createHash('sha256');
+for (const name of uniqueBundled) hash.update(name).update(await readFile(join(out, name)));
 const swSource = await readFile(join(root, 'sw.js'), 'utf8');
-const builtSw = swSource.replace('/*BUILD_ASSETS*/', shell.map(JSON.stringify).join(',\n  '));
-if (builtSw === swSource) throw new Error('sw.js is missing the /*BUILD_ASSETS*/ marker');
+hash.update(swSource);
+const revision = hash.digest('hex').slice(0, 16);
+const shell = ['./', ...uniqueBundled.map(path => './' + slash(path))];
+const builtSw = swSource
+  .replace('/*BUILD_ASSETS*/', shell.map(JSON.stringify).join(',\n  '))
+  .replace('/*BUILD_REV*/', revision);
+if (builtSw === swSource || builtSw.includes('/*BUILD_ASSETS*/') || builtSw.includes('/*BUILD_REV*/')) {
+  throw new Error('sw.js is missing a build marker');
+}
 await writeFile(join(out, 'sw.js'), builtSw);
 
-const total = assets.length + 2;
-console.log(`Built ${relative(process.cwd(), out) || 'www'} (${total} app-shell files, shareBase=${config.shareBase || 'file export'})`);
+console.log(`Built ${relative(process.cwd(), out) || 'www'} (${uniqueBundled.length + 1} files, revision=${revision}, shareBase=${config.shareBase || 'file export'})`);

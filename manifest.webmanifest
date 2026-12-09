@@ -1,17 +1,28 @@
 {
-    "name": "MODULAR — web modular synthesizer",
-    "short_name": "Modular",
-    "description": "A patchable modular synthesizer, drum machine, sequencer, song arranger and mastering suite. Works offline.",
-    "id": "./",
-    "start_url": "./index.html",
-    "scope": "./",
-    "display": "standalone",
-    "display_override": ["standalone", "minimal-ui"],
-    "orientation": "any",
-    "background_color": "#06080d",
-    "theme_color": "#06080d",
-    "categories": ["music", "productivity", "entertainment"],
-    "icons": [
-      { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-    ]
-  }
+  "name": "MODULAR — web modular synthesizer",
+  "short_name": "Modular",
+  "description": "A patchable modular synthesizer, drum machine, sequencer, song arranger and mastering suite. Works offline.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#06080d",
+  "theme_color": "#06080d",
+  "categories": ["music", "productivity", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

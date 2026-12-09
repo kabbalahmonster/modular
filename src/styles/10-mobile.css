@@ -164,6 +164,7 @@ html.touch #stage.lod .wire-fg{stroke-width:calc(1.7px * var(--iz,1) * .7);strok
 
 /* ---------------------------------------------------------------- COMPACT SHELL */
 html.compact #app{
+  height:var(--vvh,100dvh);bottom:auto;
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:calc(var(--bar-h) + var(--sat)) minmax(0,1fr) auto auto;
   grid-template-areas:"bar" "stage" "piano" "dock";
@@ -284,7 +285,12 @@ html.compact #piano:not(.hide){display:block;background:linear-gradient(180deg,#
 .mhost .note{flex:1 1 100%;font-size:11.5px;color:var(--dim);line-height:1.5}
 .add-h{font:600 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:14px 2px 8px}
 .add-h:first-child{margin-top:4px}
+.add-search{position:sticky;top:0;z-index:4;width:100%;height:48px;margin:0 0 10px;padding:0 14px;font-size:16px;cursor:text;
+  background:rgba(7,10,17,.98);border-color:rgba(34,211,238,.42);box-shadow:0 8px 18px rgba(0,0,0,.28)}
+.add-empty{padding:24px 10px;text-align:center;color:var(--dim);font-size:13px}
+.add-sec{margin:0 0 18px}
 .add-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.add-item{position:relative;min-width:0}
 .add-t{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:12px 6px 10px;min-height:92px;border-radius:16px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--mc) 12%,transparent),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--mc) 35%,transparent);
   color:#fff;text-align:center}
@@ -292,7 +298,10 @@ html.compact #piano:not(.hide){display:block;background:linear-gradient(180deg,#
 .add-t .g{font-size:26px;line-height:1.1;color:var(--mc)}
 .add-t .n{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase}
 .add-t .d{font-size:9.5px;line-height:1.25;color:var(--dim);padding:0 2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rk{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 10px 8px 14px;margin-bottom:8px;border-radius:16px;width:100%;text-align:left;
+.add-fav{position:absolute;z-index:2;right:5px;top:5px;width:34px;height:34px;padding:0;border-radius:50%;font-size:17px;background:rgba(5,8,14,.82)}
+.add-fav.on{color:#fde68a;border-color:rgba(253,230,138,.65);background:rgba(113,63,18,.52)}
+.rk-row{display:flex;align-items:stretch;gap:7px;margin-bottom:8px}
+.rk{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 10px 8px 14px;border-radius:16px;flex:1;min-width:0;text-align:left;
   background:rgba(255,255,255,.04);border:1px solid var(--line2);border-left:4px solid var(--mc);color:#fff}
 .rk.sel{background:color-mix(in srgb,var(--mc) 18%,transparent);border-color:var(--mc)}
 .rk .g{font-size:22px;color:var(--mc);width:28px;text-align:center;flex:none}
@@ -300,9 +309,19 @@ html.compact #piano:not(.hide){display:block;background:linear-gradient(180deg,#
 .rk .nm b{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase}
 .rk .nm small{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rk .go{font-size:18px;color:var(--dim);flex:none}
+.rk-cx{flex:0 0 58px;min-height:58px;padding:4px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.rk-cx b{font:700 15px var(--mono);color:#fff}.rk-cx span{font-size:8.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .rk-empty{padding:30px 10px;text-align:center;color:var(--dim);font-size:13px;line-height:1.6}
 .rk-tools{display:flex;gap:8px;margin-bottom:12px}
 .rk-tools button{flex:1;min-height:46px;font-size:13px;border-radius:13px}
+.cx-head{display:flex;align-items:center;gap:12px;padding:8px 8px 14px;border-bottom:1px solid var(--line2);margin-bottom:10px}
+.cx-head>.g{font-size:30px;width:42px;text-align:center}.cx-head>span:last-child{display:flex;flex-direction:column;min-width:0}
+.cx-head b{font:600 14px var(--sans);letter-spacing:.1em;text-transform:uppercase}.cx-head small{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-row{display:flex;align-items:stretch;gap:7px;margin-bottom:8px}
+.cx-main{flex:1;min-width:0;min-height:62px;padding:8px 10px;display:flex;align-items:center;gap:9px;text-align:left;border-radius:15px}
+.cx-dir{font:700 9px var(--mono);color:var(--acc);width:38px;flex:none}.cx-route{display:flex;flex:1;min-width:0;flex-direction:column}
+.cx-route b{font-size:12px;color:#fff}.cx-route small{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-depth{font:600 10px var(--mono);color:#fde68a;flex:none}.cx-cut{width:48px;min-height:62px;padding:0;border-radius:15px;color:#fda4af}
 
 /* ---- panels that already existed, re-laid-out for compact ---- */
 html.compact .ov{place-items:end center}
@@ -421,3 +440,20 @@ html.compact.land #splash .big{flex-direction:row;flex-wrap:wrap;gap:8px;margin-
 html.compact.land #splash .big button{flex:1 1 44%;min-height:46px}
 html.compact.land #splash .card{padding:14px 18px}
 html.compact.land #splash .card p{margin:4px 0;font-size:13px}
+
+@media (max-width:359px){
+  html.compact #bar{padding-left:max(4px,var(--sal));padding-right:max(4px,var(--sar));gap:4px}
+  html.compact #bar .logo,html.compact #pos{display:none}
+  html.compact #g-transport{gap:4px}
+  html.compact #bar button{min-width:40px;padding:0 7px}
+  html.compact #bar #play{min-width:44px}
+  html.compact #bpm{width:56px}
+  html.compact #g-history{gap:3px}
+  .dk{font-size:9px}.dk .ic{font-size:19px}
+  .sh-body{padding-left:10px;padding-right:10px}
+  .add-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

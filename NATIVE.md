@@ -1,8 +1,9 @@
 # Wrapping MODULAR as a native iOS / Android app
 
 MODULAR builds to a static dependency-free app shell in `www/`, so the native app is that bundle
-running inside a system web view. This repo ships the Capacitor config, web icon, build script, and
-post-processing script needed to do that with **[Capacitor](https://capacitorjs.com)**. The web app already
+running inside a system web view. This repo ships a complete Capacitor 9 Android project, the Capacitor
+config, production icon/splash resources, build script, and post-processing needed to do that with
+**[Capacitor](https://capacitorjs.com)**. The web app already
 contains the native glue (share sheet, haptics, audio-session handling, Android back button,
 lifecycle) and falls back to normal web APIs when it is **not** inside a wrapper, so the same
 `index.html` is simultaneously the website, an installable PWA and the native app.
@@ -18,7 +19,8 @@ capacitor.config.json   app id, colours, status bar, splash, web view options
 modular.config.json     runtime config baked in by the build (share-link base URL)
 scripts/build.mjs       validates/copies the app shell → www/ (no bundler; fills MODULAR_CONFIG)
 scripts/serve.mjs       static server for testing www/ on http://localhost:8080
-scripts/native-setup.mjs  idempotent Info.plist / AndroidManifest tweaks (background audio, keyboard)
+android/                committed API 37 project, adaptive assets, foreground playback service
+scripts/native-setup.mjs  idempotent Info.plist / AndroidManifest tweaks (audio, keyboard)
 package.json            npm scripts + the Capacitor dependencies
 ```
 
@@ -27,8 +29,9 @@ package.json            npm scripts + the Capacitor dependencies
 | | iOS | Android |
 |---|---|---|
 | OS | macOS | macOS, Windows or Linux |
-| IDE | Xcode 15+ (+ an Apple ID; a paid Developer account to publish) | Android Studio (Koala+), JDK 17+ |
-| Both | Node.js ≥ 20, npm | |
+| IDE | Current Xcode (+ an Apple ID; a paid Developer account to publish) | Android Studio 2026.1.4+, bundled JDK 21 |
+| SDK | Current iOS SDK | Android SDK / compile API 37 (minimum Android 8 / API 26) |
+| Both | Node.js ≥ 24, npm | |
 
 ## 2 · One-time setup
 
@@ -41,11 +44,10 @@ npm install
 # 2. (optional) public URL for share links, see § 5
 #    edit modular.config.json:    { "shareBase": "https://synth.example.com/" }
 
-# 3. create the native project(s) — builds www/ first and patches Info.plist / manifest
+# 3. Android is already committed; create iOS only when working on macOS
 npm run add:ios          # macOS only
-npm run add:android
 
-# 4. optional: after adding icon/splash source art under assets/, generate every density
+# 4. regenerate Android icon/splash densities after changing assets/logo.svg
 npm run assets
 ```
 
@@ -54,6 +56,7 @@ npm run assets
 ```bash
 npm run ios              # build → cap sync → open Xcode      (then ▶ Run on a device)
 npm run android          # build → cap sync → open Android Studio
+npm run build:android    # sync → lint → JVM tests → debug APK (CLI; JDK/SDK must be configured)
 ```
 
 Edit the relevant file under `src/` (or the DOM shell in `index.html`), run `npm run sync` (or
@@ -81,6 +84,7 @@ secure-context features.
 | Share a patch | copy link / Web Share | share sheet with a `.modular.json` file (or a link when `shareBase` is set) | `#pshare` handler |
 | Haptics | `navigator.vibrate` (Android only) | **Haptics** plugin (taps when patching, snapping, knob end stops) | `NATIVE.haptic` |
 | Silent switch / audio session | `navigator.audioSession` (iOS 16.4+) + keep-alive `<audio>` | same, and `UIBackgroundModes: audio` so sound continues with the screen locked | `audioSessionSetup()` |
+| Android background playback | browser may suspend the tab | native media-playback foreground service + persistent playback notification while transport runs | `NATIVE.backgroundAudio` |
 | Interruptions (call, Siri, other app) | `AudioContext` `statechange` → "tap to resume" banner | same + **App** plugin `appStateChange` resumes on return | `audioStateChanged()`, `NATIVE.onAppState` |
 | Android back button | n/a | closes the topmost panel → dismisses selection → minimises the app | `closeTopmost()` |
 | Screen stays on while playing | Screen Wake Lock API | same (iOS 16.4+ WKWebView, recent Android WebView) | `wakeLock()` |
@@ -112,9 +116,10 @@ is `capacitor://localhost` (iOS) / `https://localhost` (Android), which is usele
 share sheet, haptics, full offline use and audio-session integration are exactly the "app-like" behaviour they look for;
 mention them in the review notes. Write a short privacy policy ("collects nothing; all data stays on the device").
 
-**Android (Play Store)** — Android Studio: *Build → Generate Signed Bundle / APK → Android App Bundle*; create and
-**back up** the upload keystore; bump `versionCode` / `versionName` in `android/app/build.gradle` for every upload.
-Target the current API level Google requires.
+**Android (Play Store)** — first replace the placeholder `app.modular.synth` application id with the final
+reverse-DNS id; this identity cannot be changed after publishing. Android Studio: *Build → Generate Signed Bundle / APK
+→ Android App Bundle*; create and **back up** the upload keystore; bump `versionCode` / `versionName` in
+`android/app/build.gradle` for every upload. The committed project compiles/targets API 37 and has minSdk 26.
 
 **Both** — test on a low-end phone with your heaviest patch (*More → Engine performance*). If you hear crackles, set
 the latency mode to **safe**.
@@ -124,8 +129,9 @@ the latency mode to **safe**.
 * **Web MIDI does not exist in iOS WKWebView**, and Android's System WebView may not expose it either — the MIDI buttons
   hide themselves when `navigator.requestMIDIAccess` is missing. For USB / BLE MIDI in the native app add a Capacitor MIDI
   plugin and forward its events to `noteInput.midiMsg([status, data1, data2])` — the note hub is transport-agnostic.
-* **Background audio** keeps playing on iOS thanks to the `audio` background mode. Android may suspend a web view in the
-  background; guaranteed playback needs a foreground-service plugin (not included).
+* **Background audio** uses iOS audio background mode and a native Android `mediaPlayback` foreground service.
+  Android shows an ongoing notification while transport is running. OEM battery savers can still be unusually
+  aggressive, so screen-off playback remains part of the physical-device release matrix.
 * `CompressionStream` (used for compact share links) needs iOS 16.4+; older systems transparently use the plain-JSON
   link format.
 * The app is a heavy real-time DSP workload. Expect fewer simultaneous modules on a phone than on a desktop; the

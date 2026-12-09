@@ -3,10 +3,11 @@
  *   • The app shell (index.html, manifest, icons) is pre-cached on install.
  *   • Navigations are "network first, cache fallback": you always get the newest
  *     index.html when online, and the last good copy when offline.
- *   • Everything else is "stale while revalidate".
- * Bump CACHE to force every client to drop old files. This file is NOT used inside the
+ *   • Other same-origin files are network-first with cache fallback, avoiding a new
+ *     index.html being paired with stale JS/CSS after a deployment.
+ * The build injects a content revision into CACHE. This file is NOT used inside the
  * native (Capacitor) wrapper — the app is already bundled there. */
-const CACHE = 'modular-v2';
+const CACHE = 'modular-/*BUILD_REV*/';
 /* `npm run build` expands this list with every ordered source asset. */
 const SHELL = [/*BUILD_ASSETS*/];
 
@@ -14,7 +15,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('modular-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -26,8 +27,8 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match('./index.html')));
     return;
   }
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(res => { if (res.ok) caches.open(CACHE).then(c => c.put(req, res.clone())); return res; }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  }).catch(() => caches.match(req)));
 });

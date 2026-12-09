@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Mobile / native-wrapper head: no page zoom (the canvas has its own pinch-zoom), draw under the
-     notch / home bar (viewport-fit=cover + env(safe-area-*) in the CSS), installable as a PWA. -->
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- Mobile / native-wrapper head: accessibility zoom remains available alongside canvas pinch-zoom;
+     draw under the notch / home bar (viewport-fit=cover + safe-area CSS); installable as a PWA. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes,viewport-fit=cover">
 <meta name="theme-color" content="#06080d">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +14,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>MODULAR // web synth</title>
 
 <!--
@@ -209,19 +210,20 @@ window.MODULAR_CONFIG = {/*CONFIG*/};
   </nav>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="false"></div>
 <div id="bubble" class="hide"></div>          <!-- value read-out above a finger while turning a knob -->
 <div id="pop" class="hide"></div>             <!-- anchored popover: knob editor, jack cables, tempo -->
 <div id="audiobar" class="hide" role="button" tabindex="0">🔈 Audio paused — tap to resume</div>
 
 <!-- ---------------------------------------------------------- BOTTOM SHEET -->
 <div id="sheetov"></div>
-<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" aria-hidden="true">
   <div class="sh-grab" id="sh-grab"><i></i></div>
   <div class="sh-head"><h2 id="sh-title"></h2><button id="sh-x" class="sh-x" aria-label="Close"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="sh-body">
     <div class="sv hide" id="sv-rack"></div>
     <div class="sv hide" id="sv-add"></div>
+    <div class="sv hide" id="sv-connections"></div>
     <div class="sv hide" id="sv-more">
       <section><h4>Patch</h4><div class="mhost" data-host="patch"></div></section>
       <section><h4>Export &amp; record</h4><div class="mhost" data-host="export"></div></section>

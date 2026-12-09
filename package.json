@@ -6,35 +6,35 @@
     "scripts": {
       "build": "node scripts/build.mjs",
       "check": "node tests/structure.test.mjs",
-      "test": "npm run check && npm run build && node tests/build.test.mjs",
+      "test": "npm run check && npm run build && node tests/build.test.mjs && node tests/android.test.mjs",
       "dev": "npm run build && npm run serve",
       "serve": "node scripts/serve.mjs",
-      "assets": "npx capacitor-assets generate --iosProject ios --androidProject android",
+      "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#06080d' --iconBackgroundColorDark '#06080d' --splashBackgroundColor '#06080d' --splashBackgroundColorDark '#06080d' && node scripts/native-setup.mjs",
       "add:ios": "npm run build && npx cap add ios && node scripts/native-setup.mjs",
-      "add:android": "npm run build && npx cap add android && node scripts/native-setup.mjs",
       "sync": "npm run build && npx cap sync && node scripts/native-setup.mjs",
+      "build:android": "npm run sync && cd android && ./gradlew lintDebug testDebugUnitTest assembleDebug",
       "open:ios": "npx cap open ios",
       "open:android": "npx cap open android",
       "ios": "npm run sync && npx cap open ios",
       "android": "npm run sync && npx cap open android"
     },
     "dependencies": {
-      "@capacitor/app": "^7.0.0",
-      "@capacitor/core": "^7.0.0",
-      "@capacitor/filesystem": "^7.0.0",
-      "@capacitor/haptics": "^7.0.0",
-      "@capacitor/share": "^7.0.0",
-      "@capacitor/splash-screen": "^7.0.0",
-      "@capacitor/status-bar": "^7.0.0"
+      "@capacitor/app": "^9.0.2",
+      "@capacitor/core": "^9.1.1",
+      "@capacitor/filesystem": "^9.0.0",
+      "@capacitor/haptics": "^9.0.0",
+      "@capacitor/share": "^9.0.2",
+      "@capacitor/splash-screen": "^9.0.2",
+      "@capacitor/status-bar": "^9.0.2"
     },
     "devDependencies": {
-      "@capacitor/android": "^7.0.0",
+      "@capacitor/android": "^9.1.1",
       "@capacitor/assets": "^4.0.0",
-      "@capacitor/cli": "^7.0.0",
-      "@capacitor/ios": "^7.0.0"
+      "@capacitor/cli": "^9.1.1",
+      "@capacitor/ios": "^9.1.1"
     },
     "overrides": {
       "tar": "^8.1.5"
     },
-    "engines": { "node": ">=20" }
+    "engines": { "node": ">=24" }
   }

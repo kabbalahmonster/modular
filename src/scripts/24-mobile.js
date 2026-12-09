@@ -71,6 +71,15 @@ const mobileLayout = (() => {
   return { apply };
 })();
 const IS_IOS_UA = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function syncVisualViewport() {
+  const vv = window.visualViewport;
+  document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : innerHeight) + 'px');
+}
+syncVisualViewport();
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', syncVisualViewport);
+  visualViewport.addEventListener('scroll', syncVisualViewport);
+}
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstallButton(); });
 window.addEventListener('appinstalled', () => { deferredInstall = null; document.querySelectorAll('.install-btn').forEach(b => b.remove()); });
@@ -108,9 +117,15 @@ $('#patchhint').addEventListener('pointerdown', e => e.stopPropagation());
 /* ------------------------------------------------------------------ 25.2 sheets */
 const sheet = (() => {
   const el = $('#sheet'), ov = $('#sheetov'), body = el.querySelector('.sh-body');
-  const TITLES = { rack: 'Rack', add: 'Add module', more: 'More' };
+  const TITLES = { rack: 'Rack', add: 'Add module', connections: 'Connections', more: 'More' };
   let cur = null, hideT = 0;
-  const views = { rack: $('#sv-rack'), add: $('#sv-add'), more: $('#sv-more') };
+  let connectionModule = null;
+  const views = { rack: $('#sv-rack'), add: $('#sv-add'), connections: $('#sv-connections'), more: $('#sv-more') };
+  const storedList = key => {
+    try { const x = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(x) ? x.filter(t => DEFS[t]) : []; }
+    catch (e) { return []; }
+  };
+  const storeList = (key, list) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} };
 
   /* --- Rack: every module in the patch, left → right --- */
   function buildRack() {
@@ -125,31 +140,87 @@ const sheet = (() => {
     const fit = h('button', null, '⤢  Show whole rack'); fit.onclick = () => { close(); fitView(true); };
     tools.appendChild(fit); v.appendChild(tools);
     [...modules].sort((a, b) => (a.x - b.x) || (a.y - b.y)).forEach(m => {
+      const row = h('div', 'rk-row');
       const b = h('button', 'rk' + (selSet.has(m) ? ' sel' : ''));
       b.style.setProperty('--mc', m.def.color);
       const nin = m.ins.reduce((n, j) => n + j.conns.length, 0) + m.plist.reduce((n, p) => n + p.conns.length, 0);
+      const cables = conns.filter(c => c.from.m === m || c.to.m === m).length;
       b.innerHTML = `<span class="g">${m.def.glyph}</span><span class="nm"><b>${esc(m.el.querySelector('.ttl').textContent)}</b>` +
                     `<small>${esc(m.def.desc || '')}</small></span><span class="go">›</span>`;
       b.title = nin + ' cables in';
       b.onclick = () => { close(); select(m); focusModule(m); };
-      v.appendChild(b);
+      const cx = h('button', 'rk-cx', `<b>${cables}</b><span>cable${cables === 1 ? '' : 's'}</span>`);
+      cx.setAttribute('aria-label', `Browse ${cables} connections for ${m.def.name}`);
+      cx.disabled = !cables;
+      cx.onclick = () => openConnections(m);
+      row.append(b, cx); v.appendChild(row);
     });
   }
+  /* --- Connections: readable routing list for one module (essential on dense phone patches). --- */
+  function buildConnections(m) {
+    const v = views.connections; v.innerHTML = '';
+    if (!m || !modules.includes(m)) { v.appendChild(h('div', 'rk-empty', 'That module is no longer in the rack.')); return; }
+    const head = h('div', 'cx-head', `<span class="g" style="color:${m.def.color}">${m.def.glyph}</span><span><b>${esc(m.el.querySelector('.ttl').textContent)}</b><small>${esc(m.def.desc || '')}</small></span>`);
+    v.appendChild(head);
+    const list = conns.filter(c => c.from.m === m || c.to.m === m);
+    if (!list.length) { v.appendChild(h('div', 'rk-empty', 'No cables connected yet. Tap an output, then tap a destination to patch.')); return; }
+    list.forEach(c => {
+      const outgoing = c.from.m === m;
+      const local = outgoing ? c.from.j.label : (c.to.p ? c.to.p.label : c.to.j.label);
+      const otherM = outgoing ? c.to.m : c.from.m;
+      const remote = outgoing ? (c.to.p ? c.to.p.label : c.to.j.label) : c.from.j.label;
+      const row = h('div', 'cx-row');
+      const show = h('button', 'cx-main');
+      show.innerHTML = `<span class="cx-dir">${outgoing ? 'OUT →' : 'IN ←'}</span><span class="cx-route"><b>${esc(local)}</b><small>${esc(otherM.el.querySelector('.ttl').textContent)} · ${esc(remote)}</small></span><span class="cx-depth">${c.kind === 'sig' ? c.amount.toFixed(2) : 'TRIG'}</span>`;
+      show.onclick = () => { close(); selectConn(c); focusModule(m); };
+      const cut = h('button', 'cx-cut', '✕'); cut.setAttribute('aria-label', 'Unplug cable');
+      cut.onclick = () => { disconnect(c); NATIVE.haptic('medium'); buildConnections(m); };
+      row.append(show, cut); v.appendChild(row);
+    });
+  }
+  function openConnections(m) { connectionModule = m; open('connections'); }
   /* --- Add: module picker --- */
   function buildAdd() {
     const v = views.add; v.innerHTML = '';
     const names = { sound: 'Sound sources', control: 'Control & modulation', fx: 'Effects', mix: 'Mix & output' };
-    PALETTE.forEach(([g, types]) => {
-      v.appendChild(h('div', 'add-h', names[g] || g));
+    const favorites = new Set(storedList('mod_module_favs'));
+    const recent = storedList('mod_module_recent');
+    const search = h('input', 'add-search');
+    search.type = 'search'; search.placeholder = 'Search modules…'; search.autocomplete = 'off'; search.spellcheck = false;
+    search.setAttribute('aria-label', 'Search modules');
+    v.appendChild(search);
+    const empty = h('div', 'add-empty hide', 'No modules match that search.'); v.appendChild(empty);
+    const addGroup = (g, types, label) => {
+      if (!types.length) return;
+      const section = h('section', 'add-sec');
+      section.dataset.group = g;
+      section.appendChild(h('div', 'add-h', label || names[g] || g));
       const grid = h('div', 'add-grid');
       types.forEach(t => {
-        const d = DEFS[t], b = h('button', 'add-t');
+        const d = DEFS[t], item = h('div', 'add-item'), b = h('button', 'add-t');
+        item.dataset.search = `${d.name} ${d.desc || ''} ${names[g] || g}`.toLowerCase();
         b.style.setProperty('--mc', d.color);
         b.innerHTML = `<span class="g">${d.glyph}</span><span class="n">${esc(d.name)}</span><span class="d">${esc(d.desc || '')}</span>`;
         b.onclick = () => addFromSheet(t);
-        grid.appendChild(b);
+        const fav = h('button', 'add-fav' + (favorites.has(t) ? ' on' : ''), favorites.has(t) ? '★' : '☆');
+        fav.setAttribute('aria-label', `${favorites.has(t) ? 'Remove' : 'Add'} ${d.name} ${favorites.has(t) ? 'from' : 'to'} favorites`);
+        fav.onclick = () => {
+          favorites.has(t) ? favorites.delete(t) : favorites.add(t);
+          storeList('mod_module_favs', ORDER.filter(x => favorites.has(x)));
+          buildAdd();
+        };
+        item.append(b, fav); grid.appendChild(item);
       });
-      v.appendChild(grid);
+      section.appendChild(grid); v.appendChild(section);
+    };
+    const quick = [...new Set([...ORDER.filter(t => favorites.has(t)), ...recent])];
+    addGroup('quick', quick, favorites.size ? 'Favorites & recent' : 'Recently used');
+    PALETTE.forEach(([g, types]) => addGroup(g, types));
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase(); let shown = 0;
+      v.querySelectorAll('.add-item').forEach(item => { const on = !q || item.dataset.search.includes(q); item.classList.toggle('hide', !on); if (on) shown++; });
+      v.querySelectorAll('.add-sec').forEach(sec => sec.classList.toggle('hide', ![...sec.querySelectorAll('.add-item')].some(x => !x.classList.contains('hide'))));
+      empty.classList.toggle('hide', !!shown);
     });
   }
   /** Free spot near the centre of the visible canvas (no overlap with existing modules). */
@@ -164,6 +235,7 @@ const sheet = (() => {
   }
   function addFromSheet(type) {
     const d = DEFS[type];
+    storeList('mod_module_recent', [type, ...storedList('mod_module_recent').filter(t => t !== type)].slice(0, 6));
     const r = stage.getBoundingClientRect(), c = s2w(r.left + r.width / 2, r.top + r.height / 2);
     const m = addModule(type, c.x - d.w / 2, c.y - 100);
     if (!m) return;
@@ -186,18 +258,24 @@ const sheet = (() => {
     cur = name;
     Object.entries(views).forEach(([k, v]) => v.classList.toggle('hide', k !== name));
     $('#sh-title').textContent = TITLES[name];
-    if (name === 'rack') buildRack(); else if (name === 'add') buildAdd();
+    if (name === 'rack') buildRack(); else if (name === 'add') buildAdd(); else if (name === 'connections') buildConnections(connectionModule);
     body.scrollTop = 0;
     el.classList.add('open'); ov.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
     el.style.transform = ''; el.classList.remove('dragging');
     void el.offsetHeight;                               // commit the off-screen position, then animate in
     el.classList.add('show'); ov.classList.add('show');
+    setTimeout(() => {
+      const target = !UIM.touch && name === 'add' ? views.add.querySelector('.add-search') : $('#sh-x');
+      target && target.focus({ preventScroll: true });
+    }, 280);
     syncDock();
   }
   function close() {
     if (!cur) return;
     cur = null;
     el.classList.remove('show'); ov.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
     hideT = setTimeout(() => { el.classList.remove('open'); ov.classList.remove('open'); el.style.transform = ''; }, 280);
     syncDock();
   }
@@ -209,7 +287,7 @@ const sheet = (() => {
   views.more.addEventListener('change', e => { if (e.target.id === 'presets') setTimeout(close, 120); });
   ov.addEventListener('pointerdown', e => { e.preventDefault(); close(); });
   $('#sh-x').onclick = close;
-  return { open, close, isOpen: () => !!cur, current: () => cur, el };
+  return { open, openConnections, close, isOpen: () => !!cur, current: () => cur, el };
 })();
 
 /** Close floating panels that must not stack (called when another one opens). */
@@ -579,8 +657,8 @@ async function wakeLock(on) {
     keepAlive.wake.addEventListener('release', () => { keepAlive.wake = null; });
   } catch (e) { /* denied / unsupported: harmless */ }
 }
-transport.on('play', () => wakeLock(true));
-transport.on('stop', () => wakeLock(false));
+transport.on('play', () => { wakeLock(true); NATIVE.backgroundAudio(true); });
+transport.on('stop', () => { wakeLock(false); NATIVE.backgroundAudio(false); });
 /* a link / patch file that opens the app */
 NATIVE.onUrlOpen(async url => {
   const i = url.indexOf('#p=');
