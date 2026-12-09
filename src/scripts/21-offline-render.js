@@ -64,6 +64,7 @@ async function renderOffline({ bars, tail, stems, onProgress, sampleRate = null 
   let buffer = null;
   await withHeadlessRack(eng, async () => {
     history.mute(() => importFragment(patch, { keepIds: true }));  // hidden copy of the rack
+    await Promise.all(modules.map(m => m.ready).filter(Boolean));  // local sample decode / transfer
     stemIds.forEach((id, k) => { const om = modById(id); if (om) toPair(om.outs[0].node, k + 1); });
     /* let debounced builders (reverb impulse response) finish before we start */
     await new Promise(r => setTimeout(r, 250));

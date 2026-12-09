@@ -131,7 +131,7 @@ window.MODULAR_CONFIG = {/*CONFIG*/};
       <button id="psave" title="Quick save / overwrite (Ctrl+S)">save</button>
       <button id="plib"  title="Patch library (L)">library</button>
       <button id="pshare" title="Copy a link that opens this patch">share</button>
-      <input type="file" id="pfile" accept=".json,application/json" multiple style="display:none">
+      <input type="file" id="pfile" accept=".json,.modular,application/json,application/zip" multiple style="display:none">
     </div>
     <div class="sep"></div>
 
@@ -341,11 +341,14 @@ window.MODULAR_CONFIG = {/*CONFIG*/};
     <h3>saved on this device <span id="libcount" class="lbl"></span></h3>
     <div id="liblist"></div>
 
+    <h3>local samples <span id="libassets" class="lbl">checking…</span></h3>
+
     <div class="big">
       <button id="libsaveas">＋ save current as…</button>
       <button id="libimport">↥ import…</button>
       <button id="libexportall">↧ export all</button>
       <button id="librestore">↺ restore last session</button>
+      <button id="libprune">clean unused samples</button>
       <button id="libwipe" style="margin-left:auto;border-color:rgba(251,113,133,.5);color:#fb7185">
         clear library</button>
     </div>
@@ -466,6 +469,7 @@ window.MODULAR_CONFIG = {/*CONFIG*/};
 <script src="src/scripts/01-music-clock.js"></script>
 <script src="src/scripts/02-audio-engine.js"></script>
 <script src="src/scripts/03-parameters.js"></script>
+<script src="src/scripts/03-sample-assets.js"></script>
 <script src="src/scripts/04-rack-state.js"></script>
 <script src="src/scripts/05-module-shell.js"></script>
 <script src="src/scripts/06-inspector.js"></script>
@@ -473,6 +477,7 @@ window.MODULAR_CONFIG = {/*CONFIG*/};
 <script src="src/scripts/08-clipboard.js"></script>
 <script src="src/scripts/09-scheduler.js"></script>
 <script src="src/scripts/modules/00-oscillator.js"></script>
+<script src="src/scripts/modules/00b-grains.js"></script>
 <script src="src/scripts/modules/01-poly.js"></script>
 <script src="src/scripts/modules/02-drums.js"></script>
 <script src="src/scripts/modules/03-filter.js"></script>

@@ -7,12 +7,15 @@
 $('#pshare').onclick = async () => {
   if (!modules.length) return toast('nothing to share');
   try {
+    const patch = patchBlob(curPatch || 'modular-patch');
     if (NATIVE.isNative && !NATIVE.shareBase) {
       const nm = curPatch || 'modular-patch';
-      await NATIVE.saveFile(new Blob([JSON.stringify(patchBlob(nm))], { type: 'application/json' }),
-                            nm.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '.modular.json');
+      if (SAMPLE_ASSETS.hasRefs(patch)) await SAMPLE_ASSETS.exportPatch(patch, nm);
+      else await NATIVE.saveFile(new Blob([JSON.stringify(patch)], { type: 'application/json' }),
+                                 nm.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '.modular.json');
       return;
     }
+    if (SAMPLE_ASSETS.hasRefs(patch) && !await uiConfirm('Links cannot contain sample audio. Share a reference-only link? It will play only where those samples already exist. Use “portable patch” to include them.', { ok: 'Share link' })) return;
     const url = await SHARE.makeUrl();
     if (UIM.touch && (NATIVE.isNative || navigator.share)) {
       try { await NATIVE.share({ title: 'MODULAR patch', text: curPatch ? 'My MODULAR patch “' + curPatch + '”' : 'A MODULAR patch', url }); return; }

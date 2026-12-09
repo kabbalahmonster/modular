@@ -62,6 +62,18 @@ canvas.viz{
   display:block;width:100%;border-radius:7px;border:1px solid var(--line);
   background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.3));
 }
+.grain-wave{touch-action:none;cursor:crosshair;outline:none}
+.grain-wave:focus-visible{border-color:var(--mc);box-shadow:0 0 0 2px color-mix(in srgb,var(--mc) 45%,transparent)}
+.grain-wave.missing{border-color:rgba(255,110,110,.6)}
+.grain-status{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;
+  padding:1px 2px;font-family:var(--mono);font-size:7.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+.grain-status[data-state=ready] .grain-name{color:var(--mc)}
+.grain-status[data-state=missing] .grain-name{color:#ff8b8b}
+.grain-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+.grain-meta{white-space:nowrap;font-size:7px}
+.grain-actions{display:grid;grid-template-columns:1fr 1.15fr .55fr;gap:4px}
+.grain-actions button{min-width:0;padding:4px 5px;font-size:8px;text-transform:uppercase;letter-spacing:.06em}
+.grain-play{height:36px}
 
 .ctrls{display:flex;flex-wrap:wrap;gap:4px 2px;margin-top:6px;align-items:flex-start}
 .row{display:flex;gap:4px;width:100%;align-items:center;flex-wrap:wrap}

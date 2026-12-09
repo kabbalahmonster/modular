@@ -12,13 +12,18 @@ You drag cables from outputs to inputs (or onto knobs, to modulate them), sequen
 patterns, arrange them into a song, master it with one click, and export a
 release-ready **MP3, WAV or FLAC** that lands exactly on the loudness target. Patches are saved
 in the browser, exported as JSON, or **shared as a self-contained URL**: the whole rack
-is compressed into the link's `#hash`, so no server is ever involved.
+is compressed into the link's `#hash`, so no server is ever involved. GRAINS sample audio stays
+local; portable `.modular` bundles embed it when a patch needs to travel between devices.
 
 > **New — mobile:** the whole app works on phones and tablets (portrait and landscape): semantic-zoom
 > canvas with *double-tap to zoom into a module*, drag- **or tap-to-patch** cables with snapping, a knob editor
 > with per-cable depth sliders, searchable/favoritable module Add sheet, a selected-module connection browser,
 > a multi-touch piano, safe-area aware layout, share-sheet export, revisioned offline PWA cache, and a committed
 > Capacitor 9 / Android API 37 project. See [§ 18](#18-mobile-tablet--native-app).
+>
+> **New — GRAINS:** a local-first Sample / Slice / Cloud instrument with drag-and-drop audio,
+> touch-editable waveform and loop handles, animated grains, content-addressed IndexedDB storage,
+> missing-sample relinking and portable patches with audio embedded.
 >
 > **Status note:** a code review found 4 critical, 4 high, 10 medium and 12 low
 > issues. All 30 are fixed in this revision and were re-verified in headless
@@ -216,7 +221,7 @@ description.
 
 | Group | Modules |
 |---|---|
-| **sound** | OSC, POLY, DRUM, KEYS |
+| **sound** | OSC, POLY, DRUM, GRAINS, KEYS |
 | **control** | SEQ, ENV, LFO |
 | **fx** | FILTER, GROWL, CRUSH, SMASH, SHIFT, STUTTER, PUMP, SWARM, SPACE, RESONATE, GLACIER, ECHO, REVERB |
 | **mix** | VCA, MIXER, SCOPE, OUT |
@@ -349,6 +354,39 @@ are looping 3-second noise buffers: uniform white noise, and pink noise from Pau
 Kellet's filter. Both are normalised to a 0.95 peak.
 
 Visual: a zero-crossing-triggered mini scope.
+
+### 5.1.1 GRAINS — local granular sampler (`grains`)
+
+A local-first audio source with three playback modes: **Sample** plays from Position to the loop end,
+**Slice** creates a window whose length follows Size, and **Cloud** schedules overlapping grains.
+Samples never leave the device: the original file is keyed by its SHA-256 hash in IndexedDB and the
+patch stores only a small asset reference.
+
+* **Input:** `Gate` (trig, velocity and duration aware)
+* **Output:** `Out` (stereo signal)
+* **Load sample:** file picker or drag an audio file directly onto the waveform (50 MB / 5 minute cap).
+* **Waveform:** tap/drag to move Position; drag the bright start/end handles to edit the active region;
+  keyboard focus supports Left/Right for accessible position changes.
+* **Portable patch:** exports the current rack as `.modular`, embedding every referenced sample.
+
+| Control | Range | Default | Meaning |
+|---|---|---|---|
+| Mode | sample, slice, cloud | cloud | Playback engine. |
+| Loop | off/on | off | Loop Sample mode inside Start…End. |
+| Position | 0…100% | 0 | Read or grain origin; audio-rate modulatable. |
+| Size | 10 ms…1 s | 120 ms | Slice/grain length. |
+| Density | 1…40/s | 12/s | Cloud grain rate. |
+| Spray | 0…100% | 8% | Random position spread around Position. |
+| Pitch | ±24 st | 0 | Playback/grain transposition. |
+| Jitter | 0…100% | 8% | Timing and pitch instability. |
+| Reverse | 0…100% | 0 | Probability that a voice runs backward. |
+| Spread | 0…100% | 70% | Random stereo placement. |
+| Start / End | 0…100% | 0 / 100% | Active sample region. |
+| Level | 0…1.5 | 0.8 | Stereo output gain. |
+
+If the referenced hash is absent, the module remains in the rack, shows **sample missing**, and offers
+relinking instead of silently substituting another file. Offline bounce and DSP measurement wait for
+local samples to decode before rendering.
 
 ### 5.2 POLY — 8-voice polyphonic synth (`poly`)
 
@@ -1083,14 +1121,29 @@ library with **library** or **L**:
 
 * **Built-in:** load a factory rack.
 * **Saved in this browser:** search, then per row: load (or click the name),
-  ⤓ overwrite with the current rack, ✎ rename, ⧉ duplicate, ↧ export as `.json`,
+  ⤓ overwrite with the current rack, ✎ rename, ⧉ duplicate, ↧ export as `.json` or
+  a portable `.modular` bundle when the patch uses samples,
   ✕ delete.
-* **＋ save current as…**, **↥ import…** (one or many `.json` files, single patches
-  or bundles), **↧ export all** (a `modular-library.json` bundle), **↺ restore last
+* **＋ save current as…**, **↥ import…** (one or many `.json` / `.modular` files, single patches
+  or bundles), **↧ export all** (`modular-library.json`, or a portable `.modular` library when
+  samples are present), **↺ restore last
   session**, **clear library**.
 
 **Autosave:** every 20 s the working rack is written to `localStorage["mod_session"]`.
 Restore it from the library dialog.
+
+### Local samples and portable patches
+
+GRAINS originals live in the `modular-samples` IndexedDB database, addressed by SHA-256. Identical
+files are stored once; patch JSON and autosaves contain `{hash, name, type, size, duration, channels,
+sampleRate}` rather than base64 audio. The app requests persistent browser storage when a sample is
+imported, but users should still export important work because browsers ultimately control local quotas.
+
+A `.modular` file is a store-only ZIP containing `patch.json` plus `assets/<sha256>.<ext>`. Import
+validates paths, file counts, size limits and each asset's hash before storing anything. Normal share
+links cannot embed audio: the Share button warns and creates a reference-only link, while **portable
+patch** is the lossless way to send a sampled rack to another browser or phone. No cloud account,
+upload, or network request is involved.
 
 ### Patch file format (schema v2)
 
@@ -1453,7 +1506,7 @@ Line numbers are approximate (they refer to the current `index.html`).
 | `initTables(ac, table)` | Define the `organ`, `glass`, `vocal` and `digi` wavetables. |
 | `setPlay(p)` | Legacy play/stop wrapper (unused). |
 | `clock` | Legacy facade: `clock.bpm` get/set, `clock.playing`. |
-| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), FX LAB processors `smash`, `growl`, `shifter`, `stutter`, Creative FX processors `swarm`, `space`, `resonate`, `glacier`, the shared `ftanh()` saturator, and `master-limiter` (§ 16). |
+| `WORKLET_SRC` | AudioWorklet source: `crusher` (bit crusher), `rec-tap` (recorder capture, 4096-frame time-stamped chunks), `grains` (sample/slice/cloud source), FX LAB processors `smash`, `growl`, `shifter`, `stutter`, Creative FX processors `swarm`, `space`, `resonate`, `glacier`, the shared `ftanh()` saturator, and `master-limiter` (§ 16). |
 
 ### § 3 Music & transport
 

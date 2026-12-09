@@ -81,7 +81,7 @@ secure-context features.
 | Feature | Web / PWA | Native wrapper | Code |
 |---|---|---|---|
 | Save audio / patch files | browser download, or share sheet on phones | **Filesystem + Share** plugins → system share sheet ("Save to Files", AirDrop, Drive…) | `NATIVE.saveFile` |
-| Share a patch | copy link / Web Share | share sheet with a `.modular.json` file (or a link when `shareBase` is set) | `#pshare` handler |
+| Share a patch | copy link / Web Share | share sheet with `.modular.json`, or `.modular` when samples are embedded (a link when `shareBase` is set) | `#pshare` handler |
 | Haptics | `navigator.vibrate` (Android only) | **Haptics** plugin (taps when patching, snapping, knob end stops) | `NATIVE.haptic` |
 | Silent switch / audio session | `navigator.audioSession` (iOS 16.4+) + keep-alive `<audio>` | same, and `UIBackgroundModes: audio` so sound continues with the screen locked | `audioSessionSetup()` |
 | Android background playback | browser may suspend the tab | native media-playback foreground service + persistent playback notification while transport runs | `NATIVE.backgroundAudio` |
@@ -101,8 +101,9 @@ the web fallback is used.
 A share link is the whole rack compressed into `…/index.html#p=…`. Inside the wrapper the page origin
 is `capacitor://localhost` (iOS) / `https://localhost` (Android), which is useless to someone else. So:
 
-* With **no** `shareBase`, the *share* button shares the patch as a `.modular.json` **file** (AirDrop, Messages,
-  Files). The receiver imports it with *More → Library → import…*. Nothing to host.
+* With **no** `shareBase`, the *share* button shares an ordinary patch as a `.modular.json` file. If the rack
+  contains GRAINS samples it instead creates a portable `.modular` bundle with the audio embedded. The receiver
+  imports either format with *More → Library → import…*. Nothing to host.
 * With `"shareBase": "https://synth.example.com/"` (any place you host `www/`), it shares a normal **link**.
   Opened on the web it loads the patch; to make it open **the app**, add Universal Links (iOS *Associated
   Domains*) / App Links (Android intent filter) for that domain — the app already handles the resulting

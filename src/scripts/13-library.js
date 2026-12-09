@@ -103,6 +103,10 @@ function renderLib() {
   const ks = Object.keys(u).sort().filter(k => k.toLowerCase().includes(q));
 
   $('#libcount').textContent = '(' + Object.keys(u).length + ')';
+  SAMPLE_ASSETS.stats().then(s => {
+    const mb = s.bytes / (1024 * 1024);
+    $('#libassets').textContent = `(${s.count} · ${mb < 10 ? mb.toFixed(1) : mb.toFixed(0)} MB)`;
+  }).catch(() => { $('#libassets').textContent = '(unavailable)'; });
 
   const list = $('#liblist');
   list.innerHTML = '';
@@ -159,7 +163,12 @@ function renderLib() {
       libWrite(uu); refreshPresets(); renderLib();
     });
 
-    mk('↧', 'export this patch', () => dl(d, k.replace(/[^\w\-]+/g, '_') + '.json'));
+    mk('↧', SAMPLE_ASSETS.hasRefs(d) ? 'export portable patch with its samples' : 'export this patch', async () => {
+      try {
+        if (SAMPLE_ASSETS.hasRefs(d)) { await SAMPLE_ASSETS.exportPatch(d, k); toast('portable patch exported'); }
+        else await dl(d, k.replace(/[^\w\-]+/g, '_') + '.json');
+      } catch (e) { console.error(e); toast('export failed: ' + (e.message || e)); }
+    });
 
     mk('✕', 'delete', async () => {
       if (!await uiConfirm('Delete “' + k + '”?', { ok: 'Delete', danger: true })) return;
@@ -241,10 +250,14 @@ $('#libsearch').addEventListener('input', renderLib);
 $('#libsaveas').onclick = () => saveAs('');
 $('#libimport').onclick = () => $('#pfile').click();
 
-$('#libexportall').onclick = () => {
+$('#libexportall').onclick = async () => {
   const u = libRead();
   if (!Object.keys(u).length) return toast('library is empty');
-  dl({ type:'modular-bundle', v:1, date:Date.now(), patches:u }, 'modular-library.json');
+  try {
+    const sampled = Object.values(u).some(p => SAMPLE_ASSETS.hasRefs(p));
+    if (sampled) { await SAMPLE_ASSETS.exportLibrary(u); toast('portable library exported'); }
+    else await dl({ type:'modular-bundle', v:1, date:Date.now(), patches:u }, 'modular-library.json');
+  } catch (e) { console.error(e); toast('library export failed: ' + (e.message || e)); }
 };
 
 $('#librestore').onclick = () => {
@@ -256,6 +269,15 @@ $('#librestore').onclick = () => {
     $('#libov').classList.add('hide');
     toast('session restored');
   } catch (e) { toast('session unreadable'); }
+};
+
+$('#libprune').onclick = async () => {
+  const keep = new Set(SAMPLE_ASSETS.refs(serialize()).map(a => a.hash)), u = libRead();
+  Object.values(u).forEach(p => SAMPLE_ASSETS.refs(p).forEach(a => keep.add(a.hash)));
+  try { const s = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); SAMPLE_ASSETS.refs(s).forEach(a => keep.add(a.hash)); } catch (e) {}
+  if (!await uiConfirm('Delete local samples not referenced by the current rack, saved patches, or session?', { ok: 'Clean up', danger: true })) return;
+  try { const n = await SAMPLE_ASSETS.prune(keep); renderLib(); toast(n ? `deleted ${n} unused sample${n === 1 ? '' : 's'}` : 'no unused samples'); }
+  catch (e) { toast('sample cleanup failed'); }
 };
 
 $('#libwipe').onclick = async () => {
@@ -274,13 +296,14 @@ $('#clr').onclick = async () => {
   settleRack(60);
 };
 
-$('#pfile').addEventListener('change', e => {
-  [...e.target.files].forEach(f => {
-    const r = new FileReader();
-    r.onload = () => { try { importObj(JSON.parse(r.result), f.name); }
-                       catch (x) { toast('bad file: ' + f.name); } };
-    r.readAsText(f);
-  });
+$('#pfile').addEventListener('change', async e => {
+  for (const f of [...e.target.files]) {
+    try {
+      const patch = /\.modular$/i.test(f.name) ? await SAMPLE_ASSETS.importPatch(f) : JSON.parse(await f.text());
+      importObj(patch, f.name);
+      if (/\.modular$/i.test(f.name)) toast('portable patch and samples imported');
+    } catch (x) { console.error(x); toast('bad file: ' + f.name + ' · ' + (x.message || x)); }
+  }
   e.target.value = '';
 });
 

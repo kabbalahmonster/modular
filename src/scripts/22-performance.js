@@ -31,6 +31,7 @@ async function measureDsp(secs = 2) {
     if (wasRunning) await AC.suspend();
     await withHeadlessRack(eng, async () => {
       history.mute(() => importFragment(patch, { keepIds: true }));
+      await Promise.all(modules.map(m => m.ready).filter(Boolean));
       await new Promise(r => setTimeout(r, 250));                  // debounced IR builds
       eng.transport.loop = null;
       eng.transport.play(0, 0);

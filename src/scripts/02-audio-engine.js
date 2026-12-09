@@ -853,6 +853,84 @@ class GlacierProc extends AudioWorkletProcessor {
 registerProcessor('glacier',GlacierProc);
 
 /* ---------------------------------------------------------------------
+   GRAINS — local sample / slice / granular cloud source.
+   Audio is transferred from IndexedDB through the message port once; playback,
+   grain timing and interpolation then stay entirely on the audio thread.
+   --------------------------------------------------------------------- */
+class GrainsProc extends AudioWorkletProcessor {
+  static get parameterDescriptors(){return[
+    {name:'mode',defaultValue:0,minValue:0,maxValue:2,automationRate:'k-rate'},
+    {name:'position',defaultValue:0,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'size',defaultValue:.12,minValue:.01,maxValue:1,automationRate:'a-rate'},
+    {name:'density',defaultValue:12,minValue:1,maxValue:40,automationRate:'a-rate'},
+    {name:'spray',defaultValue:.08,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'pitch',defaultValue:0,minValue:-24,maxValue:24,automationRate:'a-rate'},
+    {name:'jitter',defaultValue:.08,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'reverse',defaultValue:0,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'spread',defaultValue:.7,minValue:0,maxValue:1,automationRate:'a-rate'},
+    {name:'loopStart',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'loopEnd',defaultValue:1,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'loop',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'level',defaultValue:.8,minValue:0,maxValue:1.5,automationRate:'a-rate'}
+  ];}
+  constructor(){
+    super(); this.ch=[new Float32Array(1),new Float32Array(1)];this.srcRate=sampleRate;this.ready=false;
+    this.MAX=48;this.on=new Uint8Array(this.MAX);this.kind=new Uint8Array(this.MAX);this.pos=new Float64Array(this.MAX);
+    this.step=new Float64Array(this.MAX);this.age=new Int32Array(this.MAX);this.len=new Int32Array(this.MAX);
+    this.gl=new Float32Array(this.MAX);this.gr=new Float32Array(this.MAX);this.looping=new Uint8Array(this.MAX);
+    this.lo=new Int32Array(this.MAX);this.hi=new Int32Array(this.MAX);this.events=[];this.cloudUntil=0;this.cloudVel=1;this.nextGrain=0;this.serial=0;
+    this.port.onmessage=e=>{const d=e.data||{};if(d.type==='sample'&&d.channels&&d.channels[0]){this.ch=[d.channels[0],d.channels[1]||d.channels[0]];this.srcRate=+d.rate||sampleRate;this.ready=this.ch[0].length>1;this.clear();}
+      else if(d.type==='clear'){this.ready=false;this.ch=[new Float32Array(1),new Float32Array(1)];this.clear();}
+      else if(d.type==='trigger'){this.events.push({at:Math.max(currentFrame,+d.at||currentFrame),vel:Math.max(0,Math.min(1.3,+d.vel||1)),dur:Math.max(.02,+d.dur||.35)});this.events.sort((a,b)=>a.at-b.at);}}
+  }
+  clear(){this.on.fill(0);this.events.length=0;this.cloudUntil=0;this.nextGrain=0;}
+  val(a,i){return a.length>1?a[i]:a[0];}
+  voice(kind,start,length,rate,pan,loop,lo,hi){
+    let v=-1,old=-1;for(let i=0;i<this.MAX;i++){if(!this.on[i]){v=i;break;}if(this.age[i]>old){old=this.age[i];v=i;}}
+    this.on[v]=1;this.kind[v]=kind;this.pos[v]=start;this.step[v]=rate;this.age[v]=0;this.len[v]=Math.max(32,length|0);
+    this.gl[v]=Math.sqrt((1-pan)*.5);this.gr[v]=Math.sqrt((1+pan)*.5);this.looping[v]=loop?1:0;this.lo[v]=lo;this.hi[v]=hi;
+    return v;
+  }
+  spawn(mode,p,vel,dur,at){
+    if(!this.ready)return;const N=this.ch[0].length,lo=Math.max(0,Math.min(N-2,Math.floor(p.loopStart[0]*N))),hi=Math.max(lo+2,Math.min(N,Math.ceil(p.loopEnd[0]*N)));
+    const position=this.val(p.position,0),pitch=this.val(p.pitch,0),rev=Math.random()<this.val(p.reverse,0),base=(this.srcRate/sampleRate)*Math.pow(2,pitch/12)*(rev?-1:1);
+    let start=rev?hi-1-position*(hi-lo-1):lo+position*(hi-lo-1),len=Math.max(32,Math.floor((rev?start-lo:hi-start)/Math.max(.001,Math.abs(base)))),kind=0;
+    if(mode===1){len=Math.max(64,Math.round(this.val(p.size,0)*sampleRate));kind=1;}
+    if(mode===2){this.cloudUntil=Math.max(this.cloudUntil,at+Math.round(dur*sampleRate));this.cloudVel=vel;this.nextGrain=Math.min(this.nextGrain||at,at);return;}
+    const looping=p.loop[0]>.5&&mode===0,v=this.voice(kind,start,looping?0x7fffffff:len,base,0,looping,lo,hi);this.gl[v]*=vel;this.gr[v]*=vel;this.serial++;
+  }
+  grain(p,i){
+    if(!this.ready)return;const N=this.ch[0].length,lo=Math.max(0,Math.min(N-2,Math.floor(p.loopStart[0]*N))),hi=Math.max(lo+2,Math.min(N,Math.ceil(p.loopEnd[0]*N)));
+    const pos=this.val(p.position,i),spr=this.val(p.spray,i),jit=this.val(p.jitter,i),pitch=this.val(p.pitch,i)+(Math.random()*2-1)*jit*7;
+    const rev=Math.random()<this.val(p.reverse,i),rate=(this.srcRate/sampleRate)*Math.pow(2,pitch/12)*(rev?-1:1);
+    const span=hi-lo,start0=lo+pos*(span-1),start=Math.max(lo,Math.min(hi-1,start0+(Math.random()*2-1)*spr*span*.5));
+    const len=Math.max(64,Math.round(this.val(p.size,i)*sampleRate)),pan=(Math.random()*2-1)*this.val(p.spread,i);
+    const v=this.voice(1,start,len,rate,pan,0,lo,hi);this.gl[v]*=this.cloudVel;this.gr[v]*=this.cloudVel;this.serial++;
+  }
+  rd(ch,p){const b=this.ch[ch],N=b.length;if(p<0||p>=N-1)return 0;const i=p|0,f=p-i;return b[i]+(b[i+1]-b[i])*f;}
+  process(inputs,outputs,p){
+    const O=outputs[0];if(!O||!O.length)return true;const n=O[0].length;for(const o of O)o.fill(0);if(!this.ready)return true;
+    for(let i=0;i<n;i++){
+      const frame=currentFrame+i,mode=Math.round(p.mode[0]);
+      while(this.events.length&&this.events[0].at<=frame){const e=this.events.shift();this.spawn(mode,p,e.vel,e.dur,e.at);}
+      if(mode===2&&frame<this.cloudUntil&&frame>=this.nextGrain){this.grain(p,i);const den=Math.max(1,this.val(p.density,i)),jit=this.val(p.jitter,i);this.nextGrain=frame+Math.max(24,Math.round(sampleRate/den*(1+(Math.random()*2-1)*jit*.7)));}
+      let l=0,r=0;
+      for(let v=0;v<this.MAX;v++)if(this.on[v]){
+        let ps=this.pos[v];const lo=this.lo[v],hi=this.hi[v];
+        if(ps<lo||ps>=hi){if(this.looping[v]){const span=hi-lo;ps=lo+((ps-lo)%span+span)%span;this.pos[v]=ps;}else{this.on[v]=0;continue;}}
+        const age=this.age[v]++,len=this.len[v];if(age>=len){if(this.looping[v]){this.age[v]=0;}else{this.on[v]=0;continue;}}
+        let env=1;if(this.kind[v])env=.5-.5*Math.cos(2*Math.PI*Math.min(1,age/Math.max(1,len-1)));else{const f=Math.min(128,len>>2);env=this.looping[v]?Math.min(1,age/f):Math.min(1,age/f,(len-age)/f);}
+        l+=this.rd(0,ps)*env*this.gl[v];r+=this.rd(1,ps)*env*this.gr[v];this.pos[v]+=this.step[v];
+      }
+      const level=this.val(p.level,i);O[0][i]=l*level;if(O.length>1)O[1][i]=r*level;
+    }
+    if((currentFrame&4095)===0)this.port.postMessage({type:'activity',serial:this.serial,voices:this.on.reduce((a,x)=>a+x,0)});
+    return true;
+  }
+}
+registerProcessor('grains',GrainsProc);
+
+/* ---------------------------------------------------------------------
    MASTER LIMITER — streaming true-peak lookahead limiter + loudness meters
    Same design as the offline limitTruePeak(): 4× oversampled peak detect →
    needed gain → program-dependent release → sliding min over the lookahead →

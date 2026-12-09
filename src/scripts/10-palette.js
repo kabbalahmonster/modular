@@ -5,7 +5,7 @@
  * drag = place where you release. Edit ORDER to re-order / hide module types.
  * ==========================================================================*/
 const PALETTE = [
-  ['sound',   ['osc', 'poly', 'drum', 'keys']],
+  ['sound',   ['osc', 'poly', 'drum', 'grains', 'keys']],
   ['control', ['seq', 'env', 'lfo']],
   ['fx',      ['filter', 'growl', 'crush', 'smash', 'shift', 'stutter', 'pump', 'swarm', 'space', 'resonate', 'glacier', 'echo', 'rev']],
   ['mix',     ['vca', 'mix', 'scope', 'out']]
